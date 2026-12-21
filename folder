@@ -1,0 +1,14 @@
+dompet-aksara/
+├── index.html
+├── package.json
+├── tsconfig.json
+├── vite.config.ts
+├── tailwind.config.js
+├── postcss.config.js
+├── src/
+│   ├── main.tsx
+│   ├── index.css
+│   └── dompet_aksara (2).tsx
+└── .github/
+    └── workflows/
+        └── deploy.yml
