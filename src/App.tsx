@@ -569,8 +569,8 @@ export default function App() {
   // State Profil & PIN
   const [profiles, setProfiles] = useState(DEFAULT_PROFILES);
   const [activeProfileId, setActiveProfileId] = useState(DEFAULT_PROFILES[0].id);
-  const [pendingProfileId, setPendingProfileId] = useState(DEFAULT_PROFILES[0].id);
-  const [isLocked, setIsLocked] = useState(false);
+  const [pendingProfileId, setPendingProfileId] = useState('');
+  const [isLocked, setIsLocked] = useState(true);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -729,8 +729,8 @@ export default function App() {
   );
 
   const pendingProfile = useMemo(
-    () => profiles.find((p) => p.id === pendingProfileId) || activeProfile,
-    [profiles, pendingProfileId, activeProfile]
+    () => (pendingProfileId ? profiles.find((p) => p.id === pendingProfileId) || null : null),
+    [profiles, pendingProfileId]
   );
 
   // Notifikasi Toast
@@ -833,8 +833,8 @@ export default function App() {
         if (activeProfileId === prof.id && remaining[0]) {
           setActiveProfileId(remaining[0].id);
         }
-        if (pendingProfileId === prof.id && remaining[0]) {
-          setPendingProfileId(remaining[0].id);
+        if (pendingProfileId === prof.id) {
+          setPendingProfileId('');
         }
         setConfirmDialog((c) => ({ ...c, isOpen: false }));
         showToast(`Profil "${prof.name}" dihapus.`);
@@ -843,7 +843,7 @@ export default function App() {
   };
 
   const handleLockApp = () => {
-    setPendingProfileId(activeProfileId);
+    setPendingProfileId('');
     setPinInput('');
     setPinError('');
     setIsLocked(true);
@@ -851,14 +851,20 @@ export default function App() {
 
   const handleUnlockWithPin = (e) => {
     e.preventDefault();
-    const target = pendingProfile;
-    if (!target) return;
-    if (pinInput === String(target.pin || '1234')) {
-      setActiveProfileId(target.id);
+    if (!pendingProfile) {
+      setPinError('Silakan pilih profil terlebih dahulu.');
+      return;
+    }
+    if (!pinInput) {
+      setPinError('Masukkan PIN profil terlebih dahulu.');
+      return;
+    }
+    if (pinInput === String(pendingProfile.pin || '1234')) {
+      setActiveProfileId(pendingProfile.id);
       setIsLocked(false);
       setPinInput('');
       setPinError('');
-      showToast(`Selamat datang kembali, ${target.name}!`);
+      showToast(`Selamat datang kembali, ${pendingProfile.name}!`);
     } else {
       setPinError('PIN salah. Silakan coba lagi (default: 1234).');
     }
@@ -873,7 +879,6 @@ export default function App() {
         if (Array.isArray(parsedProfiles) && parsedProfiles.length > 0) {
           setProfiles(parsedProfiles);
           setActiveProfileId(parsedProfiles[0].id);
-          setPendingProfileId(parsedProfiles[0].id);
         }
       }
 
@@ -3957,22 +3962,30 @@ export default function App() {
 
       {/* LAYAR KUNCI PIN & PILIH PROFIL */}
       {isLocked && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-6 my-8">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div
                   className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${
-                    pendingProfile?.avatarColor || 'from-emerald-500 to-teal-700'
+                    pendingProfile?.avatarColor || 'from-slate-700 to-slate-900'
                   } text-white flex items-center justify-center font-extrabold text-lg shadow-sm`}
                 >
-                  {(pendingProfile?.name || 'P').slice(0, 1).toUpperCase()}
+                  {pendingProfile ? (
+                    (pendingProfile.name || 'P').slice(0, 1).toUpperCase()
+                  ) : (
+                    <LockIcon className="w-5 h-5" />
+                  )}
                 </div>
                 <div>
                   <h2 className="text-base font-extrabold text-slate-900">
-                    {pendingProfile?.name || 'Profil'}
+                    {pendingProfile ? pendingProfile.name : 'Masuk Dompet Aksara'}
                   </h2>
-                  <p className="text-xs text-slate-500">Masukkan PIN untuk membuka Dompet Aksara</p>
+                  <p className="text-xs text-slate-500">
+                    {pendingProfile
+                      ? 'Masukkan PIN profil untuk membuka aplikasi'
+                      : 'Wajib pilih profil & masukkan PIN'}
+                  </p>
                 </div>
               </div>
               <button
@@ -3987,7 +4000,7 @@ export default function App() {
 
             <div className="space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Pilih Profil
+                1. Pilih Profil (Wajib)
               </p>
               <div className="grid grid-cols-1 gap-2 max-h-40 overflow-y-auto pr-1">
                 {profiles.map((prof) => {
@@ -3997,7 +4010,7 @@ export default function App() {
                       key={prof.id}
                       className={`flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border transition ${
                         selected
-                          ? 'bg-emerald-50/80 border-emerald-300'
+                          ? 'bg-emerald-50/80 border-emerald-400 ring-1 ring-emerald-400'
                           : 'bg-slate-50 border-slate-200/80 hover:bg-slate-100/80'
                       }`}
                     >
@@ -4020,6 +4033,11 @@ export default function App() {
                         <span className="text-xs font-bold text-slate-900 truncate">
                           {prof.name}
                         </span>
+                        {selected && (
+                          <span className="ml-auto text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                            Dipilih
+                          </span>
+                        )}
                       </button>
                       <div className="flex items-center gap-1 shrink-0">
                         <button
@@ -4050,20 +4068,24 @@ export default function App() {
             <form onSubmit={handleUnlockWithPin} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  PIN Profil (4–6 Digit)
+                  2. Masukkan PIN Profil (4–6 Digit)
                 </label>
                 <input
                   type="password"
                   inputMode="numeric"
                   maxLength={6}
-                  autoFocus
+                  disabled={!pendingProfile}
                   value={pinInput}
                   onChange={(e) => {
                     setPinInput(e.target.value.replace(/\D/g, ''));
                     setPinError('');
                   }}
-                  placeholder="••••"
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-200 text-center text-2xl tracking-[0.5em] font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  placeholder={pendingProfile ? '••••' : 'Pilih profil dulu'}
+                  className={`w-full px-4 py-3 rounded-2xl border text-center font-extrabold focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                    pendingProfile
+                      ? 'border-slate-200 text-2xl tracking-[0.5em] text-slate-900 bg-white'
+                      : 'border-slate-200 text-sm tracking-normal text-slate-400 bg-slate-100 cursor-not-allowed'
+                  }`}
                 />
                 {pinError && (
                   <p className="text-xs font-semibold text-rose-600 mt-1.5 text-center">
@@ -4074,7 +4096,12 @@ export default function App() {
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition"
+                disabled={!pendingProfile || pinInput.length < 4}
+                className={`w-full py-3 rounded-2xl text-sm font-bold shadow-sm transition ${
+                  pendingProfile && pinInput.length >= 4
+                    ? 'bg-slate-900 hover:bg-slate-800 text-white'
+                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                }`}
               >
                 Masuk ke Profil
               </button>
