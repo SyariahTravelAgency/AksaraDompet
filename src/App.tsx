@@ -4424,21 +4424,6 @@ export default function App() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  Keterangan / 4 Digit Terakhir (Opsional)
-                </label>
-                <input
-                  type="text"
-                  value={accForm.accountNumber}
-                  onChange={(e) =>
-                    setAccForm((prev) => ({ ...prev, accountNumber: e.target.value }))
-                  }
-                  placeholder="Contoh: **** 8821 atau Tabungan Utama"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold text-slate-600">
