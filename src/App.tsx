@@ -3788,7 +3788,116 @@ export default function App() {
                   value={debtForm.title}
                   onChange={(e) => setDebtForm((prev) => ({ ...prev, title: e.target.value }))}
                   placeholder="Contoh: Cicilan HP, KPR, Pinjaman"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Lembaga / Pemberi Pinjaman
+                  </label>
+                  <input
+                    type="text"
+                    value={debtForm.lender}
+                    onChange={(e) => setDebtForm((prev) => ({ ...prev, lender: e.target.value }))}
+                    placeholder="Contoh: Bank BCA, Kredivo"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Tenor (Jumlah Bulan)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="120"
+                    required
+                    value={debtForm.tenorMonths}
+                    onChange={(e) => setDebtForm((prev) => ({ ...prev, tenorMonths: e.target.value }))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Nilai Cicilan Perbulan (IDR)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    value={debtForm.monthlyInstallmentFormatted}
+                    onChange={(e) =>
+                      setDebtForm((prev) => ({
+                        ...prev,
+                        monthlyInstallmentFormatted: formatThousandInput(e.target.value),
+                      }))
+                    }
+                    placeholder="0"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Sudah Dibayar (IDR)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={debtForm.paidAmountFormatted}
+                    onChange={(e) =>
+                      setDebtForm((prev) => ({
+                        ...prev,
+                        paidAmountFormatted: formatThousandInput(e.target.value),
+                      }))
+                    }
+                    placeholder="0"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Tanggal Transaksi
+                  </label>
+                  <input
+                    type="date"
+                    value={debtForm.transactionDate}
+                    onChange={(e) =>
+                      setDebtForm((prev) => ({ ...prev, transactionDate: e.target.value }))
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Tanggal Jatuh Tempo
+                  </label>
+                  <input
+                    type="date"
+                    value={debtForm.dueDate}
+                    onChange={(e) => setDebtForm((prev) => ({ ...prev, dueDate: e.target.value }))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Catatan (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={debtForm.note}
+                  onChange={(e) => setDebtForm((prev) => ({ ...prev, note: e.target.value }))}
+                  placeholder="Catatan tambahan"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
@@ -3949,7 +4058,7 @@ export default function App() {
                     onChange={(e) =>
                       setExpenseForm((prev) => ({ ...prev, category: e.target.value }))
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
                   >
                     {EXPENSE_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -3970,7 +4079,7 @@ export default function App() {
                     onChange={(e) =>
                       setExpenseForm((prev) => ({ ...prev, date: e.target.value }))
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
                   />
                 </div>
               </div>
@@ -3991,7 +4100,42 @@ export default function App() {
                     }))
                   }
                   placeholder="0"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-rose-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Rekening / Dompet (Opsional)
+                </label>
+                <select
+                  value={expenseForm.accountId}
+                  onChange={(e) =>
+                    setExpenseForm((prev) => ({ ...prev, accountId: e.target.value }))
+                  }
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                >
+                  <option value="">Tidak dikaitkan ke rekening</option>
+                  {accounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Catatan (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={expenseForm.note}
+                  onChange={(e) =>
+                    setExpenseForm((prev) => ({ ...prev, note: e.target.value }))
+                  }
+                  placeholder="Contoh: Makan siang, bensin, tagihan"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"
                 />
               </div>
 
@@ -4083,7 +4227,7 @@ export default function App() {
                     onChange={(e) =>
                       setTxForm((prev) => ({ ...prev, accountId: e.target.value }))
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     {accountsWithBalance.map((acc) => (
                       <option key={acc.id} value={acc.id}>
@@ -4102,7 +4246,7 @@ export default function App() {
                     onChange={(e) =>
                       setTxForm((prev) => ({ ...prev, toAccountId: e.target.value }))
                     }
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     {accountsWithBalance.map((acc) => (
                       <option key={acc.id} value={acc.id}>
@@ -4130,7 +4274,7 @@ export default function App() {
                       }))
                     }
                     placeholder="0"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
 
@@ -4143,7 +4287,7 @@ export default function App() {
                     required
                     value={txForm.date}
                     onChange={(e) => setTxForm((prev) => ({ ...prev, date: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
               </div>
@@ -4157,7 +4301,7 @@ export default function App() {
                   value={txForm.note}
                   onChange={(e) => setTxForm((prev) => ({ ...prev, note: e.target.value }))}
                   placeholder="Contoh: Top up GoPay, tarik tunai"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
@@ -4278,7 +4422,7 @@ export default function App() {
                     setUpdateBalanceForm((prev) => ({ ...prev, note: e.target.value }))
                   }
                   placeholder="Contoh: Opname kas akhir bulan, bunga bank..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
@@ -4378,7 +4522,22 @@ export default function App() {
                   value={accForm.name}
                   onChange={(e) => setAccForm((prev) => ({ ...prev, name: e.target.value }))}
                   placeholder="Contoh: Bank BCA, Mandiri, GoPay, Dompet Tunai"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Keterangan / 4 Digit Terakhir (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={accForm.accountNumber}
+                  onChange={(e) =>
+                    setAccForm((prev) => ({ ...prev, accountNumber: e.target.value }))
+                  }
+                  placeholder="Contoh: **** 8821 atau Tabungan Utama"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
@@ -4434,7 +4593,7 @@ export default function App() {
                         setAccForm((prev) => ({ ...prev, customLogo: e.target.value }))
                       }
                       placeholder="Tempel URL logo (https://...)"
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     />
                     <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold cursor-pointer transition">
                       <span>Unggah File Gambar</span>
@@ -4527,7 +4686,7 @@ export default function App() {
                   value={driveScriptInput}
                   onChange={(e) => setDriveScriptInput(e.target.value)}
                   placeholder="https://script.google.com/macros/s/AKfycb.../exec"
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-xs"
                 />
               </div>
 
