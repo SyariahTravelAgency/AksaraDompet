@@ -1,29 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 
-// Penjaga keamanan runtime untuk sandbox preview jika host belum menyuntikkan global tersebut
-try {
-  const g = typeof globalThis !== 'undefined' ? globalThis : window;
-  if (g && !g.React) g.React = React;
-  if (g && !g.ReactDOM) {
-    g.ReactDOM = {
-      render: () => {},
-      createRoot: () => ({ render: () => {}, unmount: () => {} }),
-    };
-  }
-  if (g && !g.tailwind) {
-    g.tailwind = { config: { darkMode: 'class', theme: { extend: {} } } };
-  }
-} catch {
-  // Abaikan jika lingkungan tidak mengizinkan mutasi global
-}
+// ==========================================
+// KOMPONEN IKON SVG INLINE
+// ==========================================
 
-if (typeof tailwind === 'undefined') {
-  var tailwind =
-    (typeof globalThis !== 'undefined' && globalThis.tailwind) ||
-    { config: { darkMode: 'class', theme: { extend: {} } } };
-}
-
-// Komponen ikon SVG ringan inline agar tidak bergantung pada `lucide-react` / `forwardRef` di sandbox
 const makeSvgIcon = (paths, viewBox = '0 0 24 24') => {
   const IconComponent = ({ className = 'w-4 h-4' }) => (
     <svg
@@ -103,6 +83,11 @@ const Download = makeSvgIcon([
   'm7 10 5 5 5-5',
   'M12 15V3',
 ]);
+const Upload = makeSvgIcon([
+  'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4',
+  'm17 8-5-5-5 5',
+  'M12 3v12',
+]);
 const RotateCcw = makeSvgIcon([
   'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8',
   'M3 3v5h5',
@@ -130,15 +115,28 @@ const EyeOff = makeSvgIcon([
 const ChevronLeft = makeSvgIcon(['m15 18-6-6 6-6']);
 const ChevronRight = makeSvgIcon(['m9 18 6-6-6-6']);
 const ChevronDown = makeSvgIcon(['m6 9 6 6 6-6']);
-const CreditCard = makeSvgIcon([
-  'M2 5h20v14H2z',
-  'M2 10h20',
-]);
+const CreditCard = makeSvgIcon(['M2 5h20v14H2z', 'M2 10h20']);
 const RefreshCw = makeSvgIcon([
   'M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8',
   'M21 3v5h-5',
   'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16',
   'M8 16H3v5',
+]);
+const UsersIcon = makeSvgIcon([
+  'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
+  'M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+  'M22 21v-2a4 4 0 0 0-3-3.87',
+  'M16 3.13a4 4 0 0 1 0 7.75',
+]);
+const LockIcon = makeSvgIcon([
+  'M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2Z',
+  'M7 11V7a5 5 0 0 1 10 0v4',
+]);
+const UserPlusIcon = makeSvgIcon([
+  'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2',
+  'M8.5 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+  'M20 8v6',
+  'M23 11h-6',
 ]);
 
 // ==========================================
@@ -150,48 +148,82 @@ const STORAGE_KEY_TRANSACTIONS = 'dompetku_transactions_v1';
 const STORAGE_KEY_BALANCE_UPDATES = 'dompetku_balance_updates_v1';
 const STORAGE_KEY_DEBTS = 'dompetku_debts_v1';
 const STORAGE_KEY_EXPENSES = 'dompetku_expenses_v1';
-const STORAGE_KEY_PROFILES = 'dompetku_profiles_v1';
-const STORAGE_KEY_ACTIVE_PROFILE = 'dompetku_active_profile_v1';
-const STORAGE_KEY_LOCKED = 'dompetku_locked_v1';
-
-const DEFAULT_PROFILES = [
-  {
-    id: 'prof_default',
-    name: 'Profil Utama',
-    pin: '1234',
-    avatarColor: 'from-emerald-500 to-teal-700',
-  },
-];
+const STORAGE_KEY_PROFILES = 'dompet_aksara_profiles_v1';
+const DRIVE_CONFIG_KEY = 'dompet_aksara_drive_config_v1';
+const DRIVE_FOLDER_ID = '1gDNpdlFa2wa43aH_cPGp5Pc06rdhQHAW';
+const DRIVE_DB_FILENAME = 'dompet_aksara_database.json';
+const DEFAULT_DRIVE_SCRIPT_URL =
+  'https://script.google.com/macros/s/AKfycbwKxPmwegBwReJJwLHnOrXHyfd4vdbrR7TQgkxZApcgxXV7WX1qI7WjPdMzwWCaOv5b1w/exec';
 
 const PROFILE_AVATAR_COLORS = [
   'from-emerald-500 to-teal-700',
   'from-blue-600 to-indigo-700',
   'from-amber-500 to-orange-600',
-  'from-purple-600 to-fuchsia-700',
   'from-rose-500 to-pink-700',
-  'from-slate-700 to-slate-900',
+  'from-purple-600 to-fuchsia-700',
 ];
 
-const getProfileStorageKey = (baseKey, profileId) => `${baseKey}__${profileId || 'prof_default'}`;
+const DEFAULT_PROFILES = [
+  {
+    id: 'prof_default',
+    name: 'Chairuman & Putri',
+    pin: '1234',
+    avatarColor: 'from-emerald-500 to-teal-700',
+  },
+];
 
-const LockIcon = makeSvgIcon([
-  'M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2Z',
-  'M7 11V7a5 5 0 0 1 10 0v4',
-]);
-
-const UserPlusIcon = makeSvgIcon([
-  'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
-  'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
-  'M19 8v6',
-  'M22 11h-6',
-]);
-
-const UsersIcon = makeSvgIcon([
-  'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
-  'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
-  'M22 21v-2a4 4 0 0 0-3-3.87',
-  'M16 3.13a4 4 0 0 1 0 7.75',
-]);
+const APPS_SCRIPT_CODE = [
+  "const FOLDER_ID = '" + DRIVE_FOLDER_ID + "';",
+  "const FILE_NAME = '" + DRIVE_DB_FILENAME + "';",
+  '',
+  'function jsonResponse(obj) {',
+  '  return ContentService',
+  '    .createTextOutput(JSON.stringify(obj))',
+  '    .setMimeType(ContentService.MimeType.JSON);',
+  '}',
+  '',
+  'function getOrFindFile(folder) {',
+  '  const files = folder.getFilesByName(FILE_NAME);',
+  '  return files.hasNext() ? files.next() : null;',
+  '}',
+  '',
+  'function doGet(e) {',
+  '  try {',
+  "    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'load';",
+  '    const folder = DriveApp.getFolderById(FOLDER_ID);',
+  '    const file = getOrFindFile(folder);',
+  "    if (action === 'ping') {",
+  '      return jsonResponse({ ok: true, folderId: FOLDER_ID, folderName: folder.getName(), fileExists: !!file, fileName: FILE_NAME });',
+  '    }',
+  '    if (!file) {',
+  '      return jsonResponse({ ok: true, found: false, folderName: folder.getName(), fileName: FILE_NAME });',
+  '    }',
+  "    const data = JSON.parse(file.getBlob().getDataAsString('UTF-8'));",
+  '    return jsonResponse({ ok: true, found: true, folderName: folder.getName(), fileName: FILE_NAME, updatedAt: file.getLastUpdated().toISOString(), data });',
+  '  } catch (err) {',
+  '    return jsonResponse({ ok: false, error: err.message || String(err) });',
+  '  }',
+  '}',
+  '',
+  'function doPost(e) {',
+  '  const lock = LockService.getScriptLock();',
+  '  try {',
+  '    lock.waitLock(15000);',
+  '    const folder = DriveApp.getFolderById(FOLDER_ID);',
+  "    const rawBody = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';",
+  '    const payload = JSON.parse(rawBody);',
+  '    payload.serverSavedAt = new Date().toISOString();',
+  '    const jsonText = JSON.stringify(payload, null, 2);',
+  '    let file = getOrFindFile(folder);',
+  '    if (file) { file.setContent(jsonText); } else { file = folder.createFile(FILE_NAME, jsonText, MimeType.PLAIN_TEXT); }',
+  '    return jsonResponse({ ok: true, folderName: folder.getName(), fileId: file.getId(), fileName: file.getName(), updatedAt: payload.serverSavedAt });',
+  '  } catch (err) {',
+  '    return jsonResponse({ ok: false, error: err.message || String(err) });',
+  '  } finally {',
+  '    try { lock.releaseLock(); } catch (ignore) {}',
+  '  }',
+  '}',
+].join('\n');
 
 const ACCOUNT_TYPES = [
   { id: 'bank', label: 'Rekening Bank', icon: Building2, badgeClass: 'bg-blue-100 text-blue-700 border-blue-200' },
@@ -210,44 +242,31 @@ const ACCOUNT_COLORS = [
 
 const BCA_LOGO_URL =
   'https://png.pngtree.com/png-vector/20221121/ourmid/pngtree-bca-bank-logo-png-image_6472275.png';
-
 const BNI_LOGO_URL =
   'https://w7.pngwing.com/pngs/326/856/png-transparent-bank-negara-indonesia-bank-rakyat-indonesia-bank-permata-sms-banking-bank-text-logo-online-banking-thumbnail.png';
-
 const MANDIRI_LOGO_URL =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSmMrN0JxmeBXlMbOUgYhUU8O7X2iVLySiRqJ0neeSIeA&s=10';
-
 const BRI_LOGO_URL =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSDBA8KYIiSrmYTtfWc_f79I7C2Ei6-7bzVo4MxfJhh3w&s=10';
-
 const JAGO_LOGO_URL =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR6KXZPYAdlvfExKWAPIorML1n___-FwtGevAkUCVITog&s';
-
 const GOPAY_LOGO_URL =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSQUtuyvi1s1Vl7qvmRiw_iayoKbJLUBRbbhQlTj3wX6Q&s=10';
-
 const OVO_LOGO_URL =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRRznWkrwxZPufjK6aXRPVwRHfqTBjYB8XA1TPAqviTKA&s=10';
-
 const LINKAJA_LOGO_URL =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQx7UqSSiUxg3lAGNqgjFXlcTo087mBdiJm_9sWS3ZXnQ&s=10';
-
 const DANA_LOGO_URL =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT9UR6rMDdur2a5XJsl3tVM8ooPljex7TINlvIxbdJu7Q&s=10';
-
 const SEABANK_LOGO_URL =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTy2LImuHr6rl39h96n2EnMM_TYdT5YgiQPVx4-BN5yXg&s=10';
-
 const BANK_LAMPUNG_LOGO_URL =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQtVaxututdRUY1RMUji47AC6LD7B2D5wTz_98NFv58vjDr5zrNzSXWNkU&s=10';
-
 const SHOPEEPAY_LOGO_URL =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR4fZcY-J4trf91DCKYHCJJBNnIlHguvbg6ngjDEhKyWw&s';
-
 const YUP_LOGO_URL =
   'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQa1BfieS_epSraiGNMvJVF9QxqMKoTdVK9vp7wX-ojhA&s=10';
 
-// Helper logo SVG inline (data URI) sebagai cadangan jika URL eksternal gagal dimuat
 const svgLogo = (bg, label, textColor = '#ffffff') =>
   `data:image/svg+xml;utf8,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="${bg}"/><text x="48" y="56" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="800" fill="${textColor}">${label}</text></svg>`
@@ -286,16 +305,6 @@ const getAccountLogoUrl = (acc) => {
   return '';
 };
 
-const INCOME_CATEGORIES = [
-  'Gaji Utama',
-  'Bonus & THR',
-  'Freelance / Proyek',
-  'Hasil Usaha',
-  'Investasi & Dividen',
-  'Hadiah / Cashback',
-  'Pemasukan Lainnya'
-];
-
 const EXPENSE_CATEGORIES = [
   'Makan & Minum',
   'Belanja Bulanan',
@@ -307,18 +316,13 @@ const EXPENSE_CATEGORIES = [
   'Kesehatan',
   'Pendidikan',
   'Keluarga & Sosial',
-  'Pengeluaran Lainnya'
+  'Pengeluaran Lainnya',
 ];
 
-// Fungsi pembuat data contoh yang selalu relevan dengan bulan berjalan
 const generateSampleData = () => {
   const now = new Date();
   const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth(); // 0-indexed
-
-  const prevDate = new Date(currentYear, currentMonth - 1, 1);
-  const prevYear = prevDate.getFullYear();
-  const prevMonth = prevDate.getMonth();
+  const currentMonth = now.getMonth();
 
   const fmtDate = (y, m, d) => {
     const mm = String(m + 1).padStart(2, '0');
@@ -332,178 +336,101 @@ const generateSampleData = () => {
       name: 'Bank BCA',
       type: 'bank',
       color: 'blue',
-      accountNumber: '**** 8821'
+      accountNumber: '**** 8821',
+      balance: 12500000,
     },
     {
       id: 'acc_mandiri',
       name: 'Bank Mandiri',
       type: 'bank',
       color: 'amber',
-      accountNumber: '**** 4019'
+      accountNumber: '**** 4019',
+      balance: 6400000,
     },
     {
       id: 'acc_gopay',
       name: 'GoPay',
       type: 'ewallet',
       color: 'emerald',
-      accountNumber: '0812-****-990'
+      accountNumber: '0812-****-990',
+      balance: 1350000,
     },
     {
       id: 'acc_tunai',
       name: 'Dompet Tunai',
       type: 'cash',
       color: 'slate',
-      accountNumber: 'Uang Pegangan'
-    }
+      accountNumber: 'Uang Pegangan',
+      balance: 850000,
+    },
   ];
 
   const sampleTransactions = [
-    // Bulan Lalu
-    {
-      id: 'tx_prev_1',
-      type: 'income',
-      amount: 9500000,
-      date: fmtDate(prevYear, prevMonth, 1),
-      accountId: 'acc_bca',
-      toAccountId: '',
-      category: 'Gaji Utama',
-      note: 'Gaji bulanan kantor'
-    },
-    {
-      id: 'tx_prev_2',
-      type: 'expense',
-      amount: 1850000,
-      date: fmtDate(prevYear, prevMonth, 5),
-      accountId: 'acc_bca',
-      toAccountId: '',
-      category: 'Belanja Bulanan',
-      note: 'Belanja kebutuhan rumah di supermarket'
-    },
-    {
-      id: 'tx_prev_3',
-      type: 'expense',
-      amount: 650000,
-      date: fmtDate(prevYear, prevMonth, 10),
-      accountId: 'acc_mandiri',
-      toAccountId: '',
-      category: 'Tagihan & Listrik/Air',
-      note: 'Token listrik & PDAM'
-    },
-    {
-      id: 'tx_prev_4',
-      type: 'expense',
-      amount: 1200000,
-      date: fmtDate(prevYear, prevMonth, 15),
-      accountId: 'acc_gopay',
-      toAccountId: '',
-      category: 'Makan & Minum',
-      note: 'Makan siang & pesan antar bulan lalu'
-    },
-    {
-      id: 'tx_prev_5',
-      type: 'income',
-      amount: 1500000,
-      date: fmtDate(prevYear, prevMonth, 22),
-      accountId: 'acc_mandiri',
-      toAccountId: '',
-      category: 'Freelance / Proyek',
-      note: 'Desain landing page klien'
-    },
-
-    // Bulan Ini
-    {
-      id: 'tx_curr_1',
-      type: 'income',
-      amount: 9500000,
-      date: fmtDate(currentYear, currentMonth, 1),
-      accountId: 'acc_bca',
-      toAccountId: '',
-      category: 'Gaji Utama',
-      note: 'Gaji bulanan masuk BCA'
-    },
     {
       id: 'tx_curr_2',
       type: 'transfer',
-      amount: 1000000,
+      amount: 500000,
       date: fmtDate(currentYear, currentMonth, 2),
       accountId: 'acc_bca',
       toAccountId: 'acc_gopay',
       category: 'Top Up E-Wallet',
-      note: 'Top up saldo GoPay untuk operasional'
+      note: 'Top up saldo GoPay untuk operasional',
     },
+  ];
+
+  const sampleDebts = [
     {
-      id: 'tx_curr_3',
-      type: 'transfer',
-      amount: 600000,
-      date: fmtDate(currentYear, currentMonth, 3),
-      accountId: 'acc_bca',
-      toAccountId: 'acc_tunai',
-      category: 'Tarik Tunai ATM',
-      note: 'Tarik tunai di ATM BCA'
+      id: 'debt_sample_1',
+      title: 'Cicilan Laptop Kerja',
+      lender: 'Bank BCA',
+      category: 'Cicilan',
+      monthlyInstallment: 1250000,
+      tenorMonths: 12,
+      totalAmount: 15000000,
+      paidMonths: [1, 2, 3, 4],
+      paidAmount: 5000000,
+      transactionDate: fmtDate(currentYear, Math.max(0, currentMonth - 3), 5),
+      dueDate: fmtDate(currentYear, currentMonth, 25),
+      note: 'Cicilan 0% 12 bulan',
     },
+  ];
+
+  const sampleExpenses = [
     {
-      id: 'tx_curr_4',
-      type: 'expense',
+      id: 'exp_sample_1',
+      category: 'Belanja Bulanan',
       amount: 1450000,
       date: fmtDate(currentYear, currentMonth, 4),
       accountId: 'acc_bca',
-      toAccountId: '',
-      category: 'Belanja Bulanan',
-      note: 'Stok sembako & kebutuhan dapur'
+      note: 'Stok sembako & kebutuhan dapur',
     },
     {
-      id: 'tx_curr_5',
-      type: 'expense',
+      id: 'exp_sample_2',
+      category: 'Internet & Pulsa',
       amount: 425000,
       date: fmtDate(currentYear, currentMonth, 6),
       accountId: 'acc_mandiri',
-      toAccountId: '',
-      category: 'Internet & Pulsa',
-      note: 'WiFi rumah & paket data'
+      note: 'WiFi rumah & paket data',
     },
     {
-      id: 'tx_curr_6',
-      type: 'expense',
+      id: 'exp_sample_3',
+      category: 'Transportasi & BBM',
       amount: 320000,
       date: fmtDate(currentYear, currentMonth, 8),
       accountId: 'acc_gopay',
-      toAccountId: '',
-      category: 'Transportasi & BBM',
-      note: 'Bensin Pertamax & parkir'
+      note: 'Bensin Pertamax & parkir',
     },
     {
-      id: 'tx_curr_7',
-      type: 'expense',
+      id: 'exp_sample_4',
+      category: 'Makan & Minum',
       amount: 275000,
       date: fmtDate(currentYear, currentMonth, 10),
       accountId: 'acc_tunai',
-      toAccountId: '',
-      category: 'Makan & Minum',
-      note: 'Makan warung, kopi & jajanan pasar'
+      note: 'Makan warung, kopi & jajanan pasar',
     },
-    {
-      id: 'tx_curr_8',
-      type: 'income',
-      amount: 2250000,
-      date: fmtDate(currentYear, currentMonth, 12),
-      accountId: 'acc_mandiri',
-      toAccountId: '',
-      category: 'Freelance / Proyek',
-      note: 'Honor proyek konsultasi'
-    },
-    {
-      id: 'tx_curr_9',
-      type: 'expense',
-      amount: 550000,
-      date: fmtDate(currentYear, currentMonth, 14),
-      accountId: 'acc_mandiri',
-      toAccountId: '',
-      category: 'Tagihan & Listrik/Air',
-      note: 'Bayar listrik bulanan'
-    }
   ];
 
-  return { sampleAccounts, sampleTransactions };
+  return { sampleAccounts, sampleTransactions, sampleDebts, sampleExpenses };
 };
 
 // ==========================================
@@ -523,7 +450,6 @@ const formatIDR = (number, hide = false) => {
   return isNegative ? `-${formatted}` : formatted;
 };
 
-// Format angka input ribuan dengan titik (contoh: 1.250.000)
 const formatThousandInput = (rawString) => {
   const digits = String(rawString).replace(/\D/g, '');
   if (!digits) return '';
@@ -537,12 +463,12 @@ const parseThousandInput = (formattedString) => {
 
 const MONTH_NAMES_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
 ];
 
 const SHORT_MONTH_NAMES_ID = [
   'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
 ];
 
 const formatDateID = (dateStr) => {
@@ -564,15 +490,87 @@ const getTodayString = () => {
 };
 
 // ==========================================
+// UTILITAS PARSER CSV (BOM, QUOTED, , / ;)
+// ==========================================
+
+const detectCsvDelimiter = (sampleLine) => {
+  let inQuotes = false;
+  let commas = 0;
+  let semicolons = 0;
+  for (let i = 0; i < sampleLine.length; i++) {
+    const ch = sampleLine[i];
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes) {
+      if (ch === ',') commas++;
+      else if (ch === ';') semicolons++;
+    }
+  }
+  return semicolons > commas ? ';' : ',';
+};
+
+const parseCsvLine = (line, delimiter) => {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+};
+
+const normalizeCsvDate = (raw) => {
+  const s = String(raw || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  }
+  return '';
+};
+
+const parseCsvAmount = (raw) => {
+  const cleaned = String(raw || '')
+    .replace(/rp/gi, '')
+    .replace(/\s+/g, '')
+    .replace(/\.(?=\d{3}(\D|$))/g, '')
+    .replace(/,(?=\d{3}(\D|$))/g, '')
+    .replace(/,\d+$/, '');
+  const digits = cleaned.replace(/[^\d]/g, '');
+  return digits ? Number(digits) : 0;
+};
+
+// ==========================================
 // KOMPONEN UTAMA APLIKASI
 // ==========================================
 
 export default function App() {
-  // State Profil & Kunci PIN
+  // State Data Utama
+  const [accounts, setAccounts] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [balanceUpdates, setBalanceUpdates] = useState([]);
+  const [debts, setDebts] = useState([]);
+  const [expenses, setExpenses] = useState([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // State Profil & PIN
   const [profiles, setProfiles] = useState(DEFAULT_PROFILES);
-  const [activeProfileId, setActiveProfileId] = useState('prof_default');
-  const [isLocked, setIsLocked] = useState(true);
-  const [pendingProfileId, setPendingProfileId] = useState('prof_default');
+  const [activeProfileId, setActiveProfileId] = useState(DEFAULT_PROFILES[0].id);
+  const [pendingProfileId, setPendingProfileId] = useState(DEFAULT_PROFILES[0].id);
+  const [isLocked, setIsLocked] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState('');
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
@@ -586,31 +584,64 @@ export default function App() {
     copyCurrentData: false,
   });
 
-  // State Data Utama
-  const [accounts, setAccounts] = useState([]);
-  const [transactions, setTransactions] = useState([]);
-  const [balanceUpdates, setBalanceUpdates] = useState([]);
-  const [debts, setDebts] = useState([]);
-  const [expenses, setExpenses] = useState([]);
-  const [isLoaded, setIsLoaded] = useState(false);
+  // State Sinkronisasi Google Drive
+  const [isDriveModalOpen, setIsDriveModalOpen] = useState(false);
+  const [driveSyncState, setDriveSyncState] = useState('local');
+  const [driveStatusMsg, setDriveStatusMsg] = useState('Penyimpanan Lokal');
+  const [driveConfig, setDriveConfig] = useState({
+    scriptUrl: DEFAULT_DRIVE_SCRIPT_URL,
+    autoSync: true,
+    lastSyncAt: '',
+    folderName: '',
+    disconnectedByUser: false,
+  });
+  const [driveScriptInput, setDriveScriptInput] = useState(DEFAULT_DRIVE_SCRIPT_URL);
+  const driveSyncTimerRef = useRef(null);
+  const isDriveSyncingRef = useRef(false);
 
-  // State UI & Navigasi
+  // State UI & Navigasi (1 Tombol Extend di Header)
   const [activeTab, setActiveTab] = useState('accounts'); // 'accounts' | 'debts' | 'expenses'
+  const [isNavMenuOpen, setIsNavMenuOpen] = useState(false);
+
+  const navMenuItems = [
+    {
+      id: 'accounts',
+      label: 'Saldo',
+      desc: `${accounts.length} rekening & dompet`,
+      icon: Wallet,
+      badge: accounts.length > 0 ? String(accounts.length) : null,
+      badgeClass: 'bg-emerald-100 text-emerald-700',
+    },
+    {
+      id: 'debts',
+      label: 'Hutang/Cicilan',
+      desc: 'Progres & ceklis tenor bulanan',
+      icon: CreditCard,
+      badge: debts.length > 0 ? String(debts.length) : null,
+      badgeClass: 'bg-amber-100 text-amber-800',
+    },
+    {
+      id: 'expenses',
+      label: 'Catatan Pengeluaran',
+      desc: 'Rekap & grafik pengeluaran',
+      icon: BarChart3,
+      badge: expenses.length > 0 ? String(expenses.length) : null,
+      badgeClass: 'bg-rose-100 text-rose-700',
+    },
+  ];
+
+  const activeNavItem = navMenuItems.find((item) => item.id === activeTab) || navMenuItems[0];
+
   const [debtFilter, setDebtFilter] = useState('all'); // 'all' | 'active' | 'paid'
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState('all');
   const [expenseSearchQuery, setExpenseSearchQuery] = useState('');
   const [hideBalance, setHideBalance] = useState(false);
   const [toast, setToast] = useState(null);
-  const [updateHistoryAccountFilter, setUpdateHistoryAccountFilter] = useState('all');
+  const [updateHistoryAccountFilter] = useState('all');
   const [expandedAccountIds, setExpandedAccountIds] = useState({});
   const now = new Date();
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth());
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
-
-  // Filter Riwayat Transaksi
-  const [filterType, setFilterType] = useState('all'); // 'all' | 'transfer'
-  const [filterAccount, setFilterAccount] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
 
   // Modal Tambah/Edit Transaksi
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
@@ -622,7 +653,7 @@ export default function App() {
     accountId: '',
     toAccountId: '',
     category: 'Transfer Antar Rekening',
-    note: ''
+    note: '',
   });
 
   // Modal Tambah/Edit Rekening & Dompet
@@ -633,31 +664,28 @@ export default function App() {
     type: 'bank',
     color: 'blue',
     accountNumber: '',
-    customLogo: ''
+    customLogo: '',
   });
 
-  // Modal Update Nilai / Saldo Langsung per Rekening & Dompet
+  // Modal Update Nilai / Saldo Langsung
   const [isUpdateBalanceModalOpen, setIsUpdateBalanceModalOpen] = useState(false);
   const [updatingAccount, setUpdatingAccount] = useState(null);
   const [editingUpdateEntry, setEditingUpdateEntry] = useState(null);
   const [updateBalanceForm, setUpdateBalanceForm] = useState({
     newBalanceFormatted: '',
     note: '',
-    recordAsAdjustment: true
+    recordAsAdjustment: true,
   });
 
-  // Modal Konfirmasi Custom (Pengganti confirm/alert)
+  // Modal Konfirmasi Custom
   const [confirmDialog, setConfirmDialog] = useState({
     isOpen: false,
     title: '',
     message: '',
     confirmLabel: 'Ya, Lanjutkan',
     danger: true,
-    onConfirm: null
+    onConfirm: null,
   });
-
-  // Peringatan saldo tidak cukup / akan minus saat menyimpan transaksi
-  const [balanceWarning, setBalanceWarning] = useState(null);
 
   // State Modal Hutang & Cicilan
   const [isDebtModalOpen, setIsDebtModalOpen] = useState(false);
@@ -686,6 +714,25 @@ export default function App() {
     note: '',
   });
 
+  // State Modal Impor CSV
+  const [isImportCsvModalOpen, setIsImportCsvModalOpen] = useState(false);
+  const [csvImportMode, setCsvImportMode] = useState('auto'); // 'auto' | 'expenses'
+  const [csvImportStrategy, setCsvImportStrategy] = useState('merge'); // 'merge' | 'replace'
+  const [csvIncludeAccounts, setCsvIncludeAccounts] = useState(true);
+  const [csvFileName, setCsvFileName] = useState('');
+  const [csvRawText, setCsvRawText] = useState('');
+
+  // Profil aktif & profil yang sedang dipilih di layar kunci
+  const activeProfile = useMemo(
+    () => profiles.find((p) => p.id === activeProfileId) || profiles[0] || DEFAULT_PROFILES[0],
+    [profiles, activeProfileId]
+  );
+
+  const pendingProfile = useMemo(
+    () => profiles.find((p) => p.id === pendingProfileId) || activeProfile,
+    [profiles, pendingProfileId, activeProfile]
+  );
+
   // Notifikasi Toast
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -694,9 +741,142 @@ export default function App() {
     }, 3200);
   };
 
+  // ==========================================
+  // HANDLER PROFIL & PIN
+  // ==========================================
+
+  const openAddProfileModal = () => {
+    setEditingProfileId(null);
+    setProfileForm({
+      name: '',
+      pin: '',
+      confirmPin: '',
+      avatarColor: PROFILE_AVATAR_COLORS[profiles.length % PROFILE_AVATAR_COLORS.length],
+      copyCurrentData: false,
+    });
+    setIsProfileModalOpen(true);
+  };
+
+  const openEditProfileModal = (prof) => {
+    setEditingProfileId(prof.id);
+    setProfileForm({
+      name: prof.name || '',
+      pin: prof.pin || '',
+      confirmPin: prof.pin || '',
+      avatarColor: prof.avatarColor || PROFILE_AVATAR_COLORS[0],
+      copyCurrentData: false,
+    });
+    setIsProfileModalOpen(true);
+  };
+
+  const handleSaveProfile = (e) => {
+    e.preventDefault();
+    const cleanName = profileForm.name.trim();
+    const cleanPin = profileForm.pin.replace(/\D/g, '');
+    const cleanConfirm = profileForm.confirmPin.replace(/\D/g, '');
+
+    if (!cleanName) {
+      showToast('Nama profil wajib diisi.', 'error');
+      return;
+    }
+    if (cleanPin.length < 4 || cleanPin.length > 6) {
+      showToast('PIN harus terdiri dari 4 hingga 6 digit angka.', 'error');
+      return;
+    }
+    if (cleanPin !== cleanConfirm) {
+      showToast('Konfirmasi PIN tidak cocok.', 'error');
+      return;
+    }
+
+    if (editingProfileId) {
+      setProfiles((prev) =>
+        prev.map((p) =>
+          p.id === editingProfileId
+            ? { ...p, name: cleanName, pin: cleanPin, avatarColor: profileForm.avatarColor }
+            : p
+        )
+      );
+      setIsProfileModalOpen(false);
+      showToast(`Profil "${cleanName}" berhasil diperbarui.`);
+      return;
+    }
+
+    const newProfile = {
+      id: 'prof_' + Date.now(),
+      name: cleanName,
+      pin: cleanPin,
+      avatarColor: profileForm.avatarColor,
+    };
+    setProfiles((prev) => [...prev, newProfile]);
+    setPendingProfileId(newProfile.id);
+    if (!isLocked) {
+      setActiveProfileId(newProfile.id);
+    }
+    setIsProfileModalOpen(false);
+    showToast(`Profil "${cleanName}" berhasil dibuat.`);
+  };
+
+  const handleDeleteProfile = (prof) => {
+    if (profiles.length <= 1) {
+      showToast('Minimal harus ada 1 profil aktif.', 'error');
+      return;
+    }
+    setConfirmDialog({
+      isOpen: true,
+      title: `Hapus Profil "${prof.name}"?`,
+      message: 'Profil ini akan dihapus dari daftar pilihan profil.',
+      confirmLabel: 'Hapus Profil',
+      danger: true,
+      onConfirm: () => {
+        const remaining = profiles.filter((p) => p.id !== prof.id);
+        setProfiles(remaining);
+        if (activeProfileId === prof.id && remaining[0]) {
+          setActiveProfileId(remaining[0].id);
+        }
+        if (pendingProfileId === prof.id && remaining[0]) {
+          setPendingProfileId(remaining[0].id);
+        }
+        setConfirmDialog((c) => ({ ...c, isOpen: false }));
+        showToast(`Profil "${prof.name}" dihapus.`);
+      },
+    });
+  };
+
+  const handleLockApp = () => {
+    setPendingProfileId(activeProfileId);
+    setPinInput('');
+    setPinError('');
+    setIsLocked(true);
+  };
+
+  const handleUnlockWithPin = (e) => {
+    e.preventDefault();
+    const target = pendingProfile;
+    if (!target) return;
+    if (pinInput === String(target.pin || '1234')) {
+      setActiveProfileId(target.id);
+      setIsLocked(false);
+      setPinInput('');
+      setPinError('');
+      showToast(`Selamat datang kembali, ${target.name}!`);
+    } else {
+      setPinError('PIN salah. Silakan coba lagi (default: 1234).');
+    }
+  };
+
   // Load dari LocalStorage saat pertama kali dijalankan
   useEffect(() => {
     try {
+      const savedProfiles = localStorage.getItem(STORAGE_KEY_PROFILES);
+      if (savedProfiles) {
+        const parsedProfiles = JSON.parse(savedProfiles);
+        if (Array.isArray(parsedProfiles) && parsedProfiles.length > 0) {
+          setProfiles(parsedProfiles);
+          setActiveProfileId(parsedProfiles[0].id);
+          setPendingProfileId(parsedProfiles[0].id);
+        }
+      }
+
       const savedAccounts = localStorage.getItem(STORAGE_KEY_ACCOUNTS);
       const savedTransactions = localStorage.getItem(STORAGE_KEY_TRANSACTIONS);
       const savedUpdates = localStorage.getItem(STORAGE_KEY_BALANCE_UPDATES);
@@ -704,31 +884,37 @@ export default function App() {
       const savedExpenses = localStorage.getItem(STORAGE_KEY_EXPENSES);
 
       if (savedAccounts && savedTransactions) {
-        setAccounts(JSON.parse(savedAccounts));
-        setTransactions(JSON.parse(savedTransactions));
-        setBalanceUpdates(savedUpdates ? JSON.parse(savedUpdates) : []);
-        setDebts(savedDebts ? JSON.parse(savedDebts) : []);
-        setExpenses(savedExpenses ? JSON.parse(savedExpenses) : []);
+        const parsedAcc = JSON.parse(savedAccounts);
+        const hasAnyBalance = Array.isArray(parsedAcc) && parsedAcc.some((a) => Number(a.balance) > 0);
+        if (Array.isArray(parsedAcc) && parsedAcc.length > 0 && hasAnyBalance) {
+          setAccounts(parsedAcc);
+          setTransactions(JSON.parse(savedTransactions));
+          setBalanceUpdates(savedUpdates ? JSON.parse(savedUpdates) : []);
+          setDebts(savedDebts ? JSON.parse(savedDebts) : []);
+          setExpenses(savedExpenses ? JSON.parse(savedExpenses) : []);
+        } else {
+          const { sampleAccounts, sampleTransactions, sampleDebts, sampleExpenses } = generateSampleData();
+          setAccounts(sampleAccounts);
+          setTransactions(sampleTransactions);
+          setBalanceUpdates([]);
+          setDebts(savedDebts ? JSON.parse(savedDebts) : sampleDebts);
+          setExpenses(savedExpenses ? JSON.parse(savedExpenses) : sampleExpenses);
+        }
       } else {
-        const { sampleAccounts, sampleTransactions } = generateSampleData();
+        const { sampleAccounts, sampleTransactions, sampleDebts, sampleExpenses } = generateSampleData();
         setAccounts(sampleAccounts);
         setTransactions(sampleTransactions);
         setBalanceUpdates([]);
-        setDebts([]);
-        setExpenses([]);
-        localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(sampleAccounts));
-        localStorage.setItem(STORAGE_KEY_TRANSACTIONS, JSON.stringify(sampleTransactions));
-        localStorage.setItem(STORAGE_KEY_BALANCE_UPDATES, JSON.stringify([]));
-        localStorage.setItem(STORAGE_KEY_DEBTS, JSON.stringify([]));
-        localStorage.setItem(STORAGE_KEY_EXPENSES, JSON.stringify([]));
+        setDebts(sampleDebts);
+        setExpenses(sampleExpenses);
       }
-    } catch (err) {
-      const { sampleAccounts, sampleTransactions } = generateSampleData();
+    } catch {
+      const { sampleAccounts, sampleTransactions, sampleDebts, sampleExpenses } = generateSampleData();
       setAccounts(sampleAccounts);
       setTransactions(sampleTransactions);
       setBalanceUpdates([]);
-      setDebts([]);
-      setExpenses([]);
+      setDebts(sampleDebts);
+      setExpenses(sampleExpenses);
     } finally {
       setIsLoaded(true);
     }
@@ -738,6 +924,7 @@ export default function App() {
   useEffect(() => {
     if (!isLoaded) return;
     try {
+      localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(profiles));
       localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(accounts));
       localStorage.setItem(STORAGE_KEY_TRANSACTIONS, JSON.stringify(transactions));
       localStorage.setItem(STORAGE_KEY_BALANCE_UPDATES, JSON.stringify(balanceUpdates));
@@ -746,8 +933,238 @@ export default function App() {
     } catch (err) {
       console.error('Gagal menyimpan ke localStorage:', err);
     }
-  }, [accounts, transactions, balanceUpdates, debts, expenses, isLoaded]);
-  // Menggunakan normalisasi ID & tipe agar tidak ada mutasi yang terlewat saat tambah/edit/hapus
+  }, [profiles, accounts, transactions, balanceUpdates, debts, expenses, isLoaded]);
+
+  // ==========================================
+  // GOOGLE DRIVE AUTO-SYNC
+  // ==========================================
+
+  const saveDriveConfigLocal = (nextCfg) => {
+    setDriveConfig(nextCfg);
+    try {
+      localStorage.setItem(DRIVE_CONFIG_KEY, JSON.stringify(nextCfg));
+    } catch (err) {
+      console.warn('Gagal menyimpan konfigurasi Drive:', err);
+    }
+  };
+
+  const buildDrivePayload = () => ({
+    app: 'Dompet Aksara',
+    version: 1,
+    folderId: DRIVE_FOLDER_ID,
+    updatedAt: new Date().toISOString(),
+    accounts,
+    transactions,
+    balanceUpdates,
+    debts,
+    expenses,
+  });
+
+  const pushToDrive = async (silent = false, cfgOverride = null) => {
+    const cfg = cfgOverride || driveConfig;
+    const url = (cfg.scriptUrl || '').trim();
+    if (!url) {
+      if (!silent) showToast('Hubungkan URL Web App Google Drive terlebih dahulu.', 'error');
+      return false;
+    }
+    if (isDriveSyncingRef.current) return false;
+    isDriveSyncingRef.current = true;
+    setDriveSyncState('syncing');
+    setDriveStatusMsg('Menyimpan database ke Google Drive...');
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(buildDrivePayload()),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (!json || !json.ok) throw new Error(json?.error || 'Gagal menyimpan ke Drive');
+      const nextCfg = {
+        ...cfg,
+        lastSyncAt: json.updatedAt || new Date().toISOString(),
+        folderName: json.folderName || cfg.folderName || '',
+      };
+      saveDriveConfigLocal(nextCfg);
+      setDriveSyncState('connected');
+      setDriveStatusMsg(`Terhubung ke Google Drive${nextCfg.folderName ? ` (${nextCfg.folderName})` : ''}`);
+      if (!silent) showToast('Data berhasil disimpan ke Google Drive.');
+      return true;
+    } catch (err) {
+      setDriveSyncState('error');
+      setDriveStatusMsg(`Gagal simpan: ${err?.message || 'Koneksi bermasalah'}`);
+      if (!silent) showToast('Gagal menyimpan ke Google Drive. Data tetap aman di lokal.', 'error');
+      return false;
+    } finally {
+      isDriveSyncingRef.current = false;
+    }
+  };
+
+  const pullFromDrive = async (silent = false, cfgOverride = null) => {
+    const cfg = cfgOverride || driveConfig;
+    const url = (cfg.scriptUrl || '').trim();
+    if (!url) {
+      if (!silent) showToast('Hubungkan URL Web App Google Drive terlebih dahulu.', 'error');
+      return false;
+    }
+    if (isDriveSyncingRef.current) return false;
+    isDriveSyncingRef.current = true;
+    setDriveSyncState('syncing');
+    setDriveStatusMsg('Mengambil database dari Google Drive...');
+    try {
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await fetch(`${url}${sep}action=load`, { method: 'GET', redirect: 'follow' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (!json || !json.ok) throw new Error(json?.error || 'Gagal memuat dari Drive');
+      if (!json.found || !json.data) {
+        setDriveSyncState('connected');
+        setDriveStatusMsg(`Terhubung ke Drive${json.folderName ? ` (${json.folderName})` : ''}`);
+        if (!silent) showToast('Berkas backup belum ada di Drive.', 'error');
+        return false;
+      }
+      const d = json.data;
+      if (Array.isArray(d.accounts)) setAccounts(d.accounts);
+      if (Array.isArray(d.transactions)) setTransactions(d.transactions);
+      if (Array.isArray(d.balanceUpdates)) setBalanceUpdates(d.balanceUpdates);
+      if (Array.isArray(d.debts)) setDebts(d.debts);
+      if (Array.isArray(d.expenses)) setExpenses(d.expenses);
+      const nextCfg = {
+        ...cfg,
+        lastSyncAt: json.updatedAt || new Date().toISOString(),
+        folderName: json.folderName || cfg.folderName || '',
+      };
+      saveDriveConfigLocal(nextCfg);
+      setDriveSyncState('connected');
+      setDriveStatusMsg(`Terhubung ke Google Drive${nextCfg.folderName ? ` (${nextCfg.folderName})` : ''}`);
+      if (!silent) showToast('Data berhasil dipulihkan dari Google Drive.');
+      return true;
+    } catch (err) {
+      setDriveSyncState('error');
+      setDriveStatusMsg(`Gagal muat: ${err?.message || 'Koneksi bermasalah'}`);
+      if (!silent) showToast('Gagal mengambil data dari Google Drive.', 'error');
+      return false;
+    } finally {
+      isDriveSyncingRef.current = false;
+    }
+  };
+
+  const testDriveConnection = async () => {
+    const url = (driveScriptInput || '').trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
+      showToast('URL harus berakhiran /exec dari Web App Google Apps Script.', 'error');
+      return;
+    }
+    const nextCfg = {
+      ...driveConfig,
+      scriptUrl: url,
+      disconnectedByUser: false,
+    };
+    saveDriveConfigLocal(nextCfg);
+    setDriveSyncState('syncing');
+    setDriveStatusMsg('Menguji koneksi ke Google Drive...');
+    try {
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await fetch(`${url}${sep}action=ping`, { method: 'GET', redirect: 'follow' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (!json || !json.ok) throw new Error(json?.error || 'Respons tidak valid');
+      const updatedCfg = { ...nextCfg, folderName: json.folderName || '' };
+      saveDriveConfigLocal(updatedCfg);
+      setDriveSyncState('connected');
+      setDriveStatusMsg(`Terhubung ke Folder "${updatedCfg.folderName || DRIVE_FOLDER_ID}"`);
+      if (json.fileExists) {
+        await pullFromDrive(false, updatedCfg);
+      } else {
+        await pushToDrive(false, updatedCfg);
+      }
+    } catch (err) {
+      setDriveSyncState('error');
+      setDriveStatusMsg(`Gagal terhubung: ${err?.message || 'Periksa izin Web App'}`);
+      showToast('Koneksi Drive gagal. Pastikan akses Web App diset Anyone.', 'error');
+    }
+  };
+
+  const exportJsonBackup = () => {
+    const blob = new Blob([JSON.stringify(buildDrivePayload(), null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = DRIVE_DB_FILENAME;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast(`Berkas ${DRIVE_DB_FILENAME} diunduh.`);
+  };
+
+  const importJsonBackup = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        const d = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+        if (Array.isArray(d.accounts)) setAccounts(d.accounts);
+        if (Array.isArray(d.transactions)) setTransactions(d.transactions);
+        if (Array.isArray(d.balanceUpdates)) setBalanceUpdates(d.balanceUpdates);
+        if (Array.isArray(d.debts)) setDebts(d.debts);
+        if (Array.isArray(d.expenses)) setExpenses(d.expenses);
+        showToast('Data berhasil dipulihkan dari berkas JSON.');
+      } catch {
+        showToast('Berkas JSON tidak valid.', 'error');
+      } finally {
+        e.target.value = '';
+      }
+    };
+    reader.readAsText(file, 'UTF-8');
+  };
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRIVE_CONFIG_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const wasDisconnected = parsed.disconnectedByUser === true;
+        const savedUrl = String(parsed.scriptUrl || '').trim();
+        const cfg = {
+          scriptUrl: savedUrl || (wasDisconnected ? '' : DEFAULT_DRIVE_SCRIPT_URL),
+          autoSync: parsed.autoSync !== false,
+          lastSyncAt: String(parsed.lastSyncAt || ''),
+          folderName: String(parsed.folderName || ''),
+          disconnectedByUser: wasDisconnected,
+        };
+        setDriveConfig(cfg);
+        setDriveScriptInput(cfg.scriptUrl || DEFAULT_DRIVE_SCRIPT_URL);
+        if (cfg.scriptUrl) {
+          setDriveSyncState('connected');
+          setDriveStatusMsg(`Terhubung ke Google Drive${cfg.folderName ? ` (${cfg.folderName})` : ''}`);
+        }
+      }
+    } catch {
+      // Abaikan error konfigurasi
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isLoaded || !driveConfig.scriptUrl || !driveConfig.autoSync) return;
+    if (driveSyncTimerRef.current) window.clearTimeout(driveSyncTimerRef.current);
+    driveSyncTimerRef.current = window.setTimeout(() => {
+      pushToDrive(true);
+    }, 650);
+    return () => {
+      if (driveSyncTimerRef.current) window.clearTimeout(driveSyncTimerRef.current);
+    };
+  }, [accounts, transactions, balanceUpdates, debts, expenses, isLoaded, driveConfig.scriptUrl, driveConfig.autoSync]);
+
+  // ==========================================
+  // KALKULASI SALDO REKENING
+  // ==========================================
+
   const accountsWithBalance = useMemo(() => {
     const map = {};
     accounts.forEach((acc) => {
@@ -763,7 +1180,6 @@ export default function App() {
       };
     });
 
-    // Urutkan riwayat update saldo secara kronologis agar update terbaru berada di akhir
     const sortedUpdates = [...balanceUpdates].sort((a, b) =>
       String(a.timestamp || a.date || '').localeCompare(String(b.timestamp || b.date || ''))
     );
@@ -777,7 +1193,6 @@ export default function App() {
       }
     });
 
-    // Transfer antar rekening hanya memindahkan saldo antar akun yang belum di-override di update yang sama
     transactions.forEach((tx) => {
       const amt = Math.abs(Number(tx.amount) || 0);
       const fromKey = String(tx.accountId || '');
@@ -800,7 +1215,6 @@ export default function App() {
     return Object.values(map);
   }, [accounts, transactions, balanceUpdates]);
 
-  // Riwayat update saldo per rekening untuk mini indikator pada kartu akun
   const balanceUpdatesByAccount = useMemo(() => {
     const grouped = {};
     balanceUpdates.forEach((upd) => {
@@ -817,10 +1231,8 @@ export default function App() {
     return grouped;
   }, [balanceUpdates]);
 
-  // Seluruh riwayat update saldo (diakumulasikan per tanggal untuk keseluruhan total rekening & dompet)
   const allBalanceUpdates = useMemo(() => {
     const byDate = {};
-
     balanceUpdates.forEach((upd) => {
       const dateKey = upd.date || getTodayString();
       const delta = Number(upd.delta) || 0;
@@ -850,302 +1262,8 @@ export default function App() {
     return Object.values(byDate).sort((a, b) => b.date.localeCompare(a.date));
   }, [balanceUpdates]);
 
-  // Load profil & data aktif dari LocalStorage saat pertama kali dijalankan
-  useEffect(() => {
-    let loadedProfiles = DEFAULT_PROFILES;
-    let currentProfileId = 'prof_default';
-
-    try {
-      const savedProfiles = localStorage.getItem(STORAGE_KEY_PROFILES);
-      if (savedProfiles) {
-        const parsed = JSON.parse(savedProfiles);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          loadedProfiles = parsed;
-        }
-      }
-      const savedActiveProfile = localStorage.getItem(STORAGE_KEY_ACTIVE_PROFILE);
-      if (savedActiveProfile && loadedProfiles.some((p) => p.id === savedActiveProfile)) {
-        currentProfileId = savedActiveProfile;
-      } else {
-        currentProfileId = loadedProfiles[0].id;
-      }
-      const savedLocked = localStorage.getItem(STORAGE_KEY_LOCKED);
-      setIsLocked(savedLocked === null ? true : savedLocked === 'true');
-    } catch {
-      loadedProfiles = DEFAULT_PROFILES;
-      currentProfileId = 'prof_default';
-      setIsLocked(true);
-    }
-
-    setProfiles(loadedProfiles);
-    setActiveProfileId(currentProfileId);
-    setPendingProfileId(currentProfileId);
-
-    const loadProfileData = (profileId) => {
-      try {
-        const accKey = getProfileStorageKey(STORAGE_KEY_ACCOUNTS, profileId);
-        const txKey = getProfileStorageKey(STORAGE_KEY_TRANSACTIONS, profileId);
-        const updKey = getProfileStorageKey(STORAGE_KEY_BALANCE_UPDATES, profileId);
-        const debtKey = getProfileStorageKey(STORAGE_KEY_DEBTS, profileId);
-        const expKey = getProfileStorageKey(STORAGE_KEY_EXPENSES, profileId);
-
-        const savedAccounts = localStorage.getItem(accKey) ?? localStorage.getItem(STORAGE_KEY_ACCOUNTS);
-        const savedTransactions = localStorage.getItem(txKey) ?? localStorage.getItem(STORAGE_KEY_TRANSACTIONS);
-        const savedUpdates = localStorage.getItem(updKey) ?? localStorage.getItem(STORAGE_KEY_BALANCE_UPDATES);
-        const savedDebts = localStorage.getItem(debtKey) ?? localStorage.getItem(STORAGE_KEY_DEBTS);
-        const savedExpenses = localStorage.getItem(expKey) ?? localStorage.getItem(STORAGE_KEY_EXPENSES);
-
-        if (savedAccounts && savedTransactions) {
-          setAccounts(JSON.parse(savedAccounts));
-          setTransactions(JSON.parse(savedTransactions));
-          setBalanceUpdates(savedUpdates ? JSON.parse(savedUpdates) : []);
-          setDebts(savedDebts ? JSON.parse(savedDebts) : []);
-          setExpenses(savedExpenses ? JSON.parse(savedExpenses) : []);
-        } else {
-          const { sampleAccounts, sampleTransactions } = generateSampleData();
-          setAccounts(sampleAccounts);
-          setTransactions(sampleTransactions);
-          setBalanceUpdates([]);
-          setDebts([]);
-          setExpenses([]);
-        }
-      } catch {
-        const { sampleAccounts, sampleTransactions } = generateSampleData();
-        setAccounts(sampleAccounts);
-        setTransactions(sampleTransactions);
-        setBalanceUpdates([]);
-        setDebts([]);
-        setExpenses([]);
-      } finally {
-        setIsLoaded(true);
-      }
-    };
-
-    loadProfileData(currentProfileId);
-  }, []);
-
-  // Simpan daftar profil & status kunci ke LocalStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(profiles));
-      localStorage.setItem(STORAGE_KEY_ACTIVE_PROFILE, activeProfileId);
-      localStorage.setItem(STORAGE_KEY_LOCKED, String(isLocked));
-    } catch (err) {
-      console.error('Gagal menyimpan profil:', err);
-    }
-  }, [profiles, activeProfileId, isLocked]);
-
-  // Simpan otomatis ke LocalStorage per profil setiap ada perubahan
-  useEffect(() => {
-    if (!isLoaded) return;
-    try {
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_ACCOUNTS, activeProfileId), JSON.stringify(accounts));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_TRANSACTIONS, activeProfileId), JSON.stringify(transactions));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_BALANCE_UPDATES, activeProfileId), JSON.stringify(balanceUpdates));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_DEBTS, activeProfileId), JSON.stringify(debts));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_EXPENSES, activeProfileId), JSON.stringify(expenses));
-    } catch (err) {
-      console.error('Gagal menyimpan ke localStorage:', err);
-    }
-  }, [accounts, transactions, balanceUpdates, debts, expenses, isLoaded, activeProfileId]);
-
-  const activeProfile = useMemo(
-    () => profiles.find((p) => p.id === activeProfileId) || profiles[0] || DEFAULT_PROFILES[0],
-    [profiles, activeProfileId]
-  );
-
-  const pendingProfile = useMemo(
-    () => profiles.find((p) => p.id === pendingProfileId) || activeProfile,
-    [profiles, pendingProfileId, activeProfile]
-  );
-
-  const switchToProfileData = (profileId) => {
-    try {
-      const savedAccounts = localStorage.getItem(getProfileStorageKey(STORAGE_KEY_ACCOUNTS, profileId));
-      const savedTransactions = localStorage.getItem(getProfileStorageKey(STORAGE_KEY_TRANSACTIONS, profileId));
-      const savedUpdates = localStorage.getItem(getProfileStorageKey(STORAGE_KEY_BALANCE_UPDATES, profileId));
-      const savedDebts = localStorage.getItem(getProfileStorageKey(STORAGE_KEY_DEBTS, profileId));
-      const savedExpenses = localStorage.getItem(getProfileStorageKey(STORAGE_KEY_EXPENSES, profileId));
-
-      if (savedAccounts && savedTransactions) {
-        setAccounts(JSON.parse(savedAccounts));
-        setTransactions(JSON.parse(savedTransactions));
-        setBalanceUpdates(savedUpdates ? JSON.parse(savedUpdates) : []);
-        setDebts(savedDebts ? JSON.parse(savedDebts) : []);
-        setExpenses(savedExpenses ? JSON.parse(savedExpenses) : []);
-      } else {
-        const { sampleAccounts, sampleTransactions } = generateSampleData();
-        setAccounts(sampleAccounts);
-        setTransactions(sampleTransactions);
-        setBalanceUpdates([]);
-        setDebts([]);
-        setExpenses([]);
-      }
-    } catch {
-      const { sampleAccounts, sampleTransactions } = generateSampleData();
-      setAccounts(sampleAccounts);
-      setTransactions(sampleTransactions);
-      setBalanceUpdates([]);
-      setDebts([]);
-      setExpenses([]);
-    }
-    setActiveProfileId(profileId);
-    setExpandedAccountIds({});
-  };
-
-  const handleUnlockWithPin = (e) => {
-    e.preventDefault();
-    const targetProfile = pendingProfile;
-    const cleanPin = String(pinInput || '').replace(/\D/g, '');
-    if (!targetProfile) return;
-
-    if (targetProfile.pin && cleanPin !== String(targetProfile.pin)) {
-      setPinError('PIN salah. Silakan coba lagi.');
-      return;
-    }
-
-    switchToProfileData(targetProfile.id);
-    setIsLocked(false);
-    setPinInput('');
-    setPinError('');
-    showToast(`Masuk ke profil "${targetProfile.name}".`);
-  };
-
-  const handleLockApp = () => {
-    setPendingProfileId(activeProfileId);
-    setPinInput('');
-    setPinError('');
-    setIsLocked(true);
-  };
-
-  const openAddProfileModal = () => {
-    setEditingProfileId(null);
-    setProfileForm({
-      name: '',
-      pin: '',
-      confirmPin: '',
-      avatarColor: PROFILE_AVATAR_COLORS[profiles.length % PROFILE_AVATAR_COLORS.length],
-      copyCurrentData: false,
-    });
-    setIsProfileModalOpen(true);
-  };
-
-  const openEditProfileModal = (profile) => {
-    setEditingProfileId(profile.id);
-    setProfileForm({
-      name: profile.name || '',
-      pin: profile.pin || '',
-      confirmPin: profile.pin || '',
-      avatarColor: profile.avatarColor || PROFILE_AVATAR_COLORS[0],
-      copyCurrentData: false,
-    });
-    setIsProfileModalOpen(true);
-  };
-
-  const handleSaveProfile = (e) => {
-    e.preventDefault();
-    const cleanName = profileForm.name.trim();
-    const cleanPin = String(profileForm.pin || '').replace(/\D/g, '');
-    const cleanConfirm = String(profileForm.confirmPin || '').replace(/\D/g, '');
-
-    if (!cleanName) {
-      showToast('Nama profil wajib diisi.', 'error');
-      return;
-    }
-    if (cleanPin.length < 4 || cleanPin.length > 6) {
-      showToast('PIN harus terdiri dari 4 sampai 6 digit angka.', 'error');
-      return;
-    }
-    if (cleanPin !== cleanConfirm) {
-      showToast('Konfirmasi PIN tidak cocok.', 'error');
-      return;
-    }
-
-    if (editingProfileId) {
-      setProfiles((prev) =>
-        prev.map((p) =>
-          p.id === editingProfileId
-            ? { ...p, name: cleanName, pin: cleanPin, avatarColor: profileForm.avatarColor }
-            : p
-        )
-      );
-      setIsProfileModalOpen(false);
-      showToast(`Profil "${cleanName}" berhasil diperbarui.`);
-      return;
-    }
-
-    const newId = 'prof_' + Date.now();
-    const newProfile = {
-      id: newId,
-      name: cleanName,
-      pin: cleanPin,
-      avatarColor: profileForm.avatarColor,
-    };
-
-    if (profileForm.copyCurrentData) {
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_ACCOUNTS, newId), JSON.stringify(accounts));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_TRANSACTIONS, newId), JSON.stringify(transactions));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_BALANCE_UPDATES, newId), JSON.stringify(balanceUpdates));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_DEBTS, newId), JSON.stringify(debts));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_EXPENSES, newId), JSON.stringify(expenses));
-    } else {
-      const { sampleAccounts, sampleTransactions } = generateSampleData();
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_ACCOUNTS, newId), JSON.stringify(sampleAccounts));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_TRANSACTIONS, newId), JSON.stringify(sampleTransactions));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_BALANCE_UPDATES, newId), JSON.stringify([]));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_DEBTS, newId), JSON.stringify([]));
-      localStorage.setItem(getProfileStorageKey(STORAGE_KEY_EXPENSES, newId), JSON.stringify([]));
-    }
-
-    setProfiles((prev) => [...prev, newProfile]);
-    setPendingProfileId(newId);
-    setPinInput('');
-    setPinError('');
-    setIsProfileModalOpen(false);
-    setIsLocked(true);
-    showToast(`Profil "${cleanName}" dibuat. Masukkan PIN untuk masuk.`);
-  };
-
-  const handleDeleteProfile = (profile) => {
-    if (profiles.length <= 1) {
-      showToast('Minimal harus ada 1 profil tersisa.', 'error');
-      return;
-    }
-
-    setConfirmDialog({
-      isOpen: true,
-      title: `Hapus profil "${profile.name}"?`,
-      message: 'Data saldo, cicilan, dan pengeluaran milik profil ini akan dihapus dari penyimpanan lokal.',
-      confirmLabel: 'Hapus Profil',
-      danger: true,
-      onConfirm: () => {
-        const remaining = profiles.filter((p) => p.id !== profile.id);
-        setProfiles(remaining);
-        [
-          STORAGE_KEY_ACCOUNTS,
-          STORAGE_KEY_TRANSACTIONS,
-          STORAGE_KEY_BALANCE_UPDATES,
-          STORAGE_KEY_DEBTS,
-          STORAGE_KEY_EXPENSES,
-        ].forEach((baseKey) => {
-          localStorage.removeItem(getProfileStorageKey(baseKey, profile.id));
-        });
-
-        if (activeProfileId === profile.id) {
-          const nextId = remaining[0].id;
-          setPendingProfileId(nextId);
-          setPinInput('');
-          setPinError('');
-          setIsLocked(true);
-        }
-        setConfirmDialog((c) => ({ ...c, isOpen: false }));
-        showToast(`Profil "${profile.name}" dihapus.`);
-      },
-    });
-  };
-
   // ==========================================
-  // HANDLER UPDATE SALDO LANGSUNG (RECONCILIATION)
+  // HANDLER UPDATE SALDO LANGSUNG
   // ==========================================
 
   const openUpdateBalanceModal = (acc) => {
@@ -1188,26 +1306,10 @@ export default function App() {
       confirmLabel: 'Hapus Riwayat',
       danger: true,
       onConfirm: () => {
-        const isTransferHistory =
-          upd.kind === 'transfer' ||
-          String(upd.id || '').startsWith('tx_out_') ||
-          String(upd.id || '').startsWith('tx_in_');
-
-        if (isTransferHistory && upd.sourceTxId) {
-          setTransactions((prev) =>
-            prev.filter((tx) => String(tx.id) !== String(upd.sourceTxId))
-          );
-        } else {
-          setBalanceUpdates((prev) =>
-            prev.filter((u) => String(u.id) !== String(upd.id))
-          );
-          if (upd.sourceTxId) {
-            setTransactions((prev) =>
-              prev.filter((tx) => String(tx.id) !== String(upd.sourceTxId))
-            );
-          }
+        setBalanceUpdates((prev) => prev.filter((u) => String(u.id) !== String(upd.id)));
+        if (upd.sourceTxId) {
+          setTransactions((prev) => prev.filter((tx) => String(tx.id) !== String(upd.sourceTxId)));
         }
-
         setConfirmDialog((c) => ({ ...c, isOpen: false }));
         showToast('Riwayat update dihapus & saldo disesuaikan.');
       },
@@ -1234,78 +1336,29 @@ export default function App() {
         ? 'Penyesuaian saldo lebih (update langsung)'
         : 'Penyesuaian saldo kurang (update langsung)');
 
-    // Mode Edit Riwayat Update yang sudah ada
     if (editingUpdateEntry) {
       const oldDelta = Number(editingUpdateEntry.delta) || 0;
-      const isTransferHistory =
-        editingUpdateEntry.kind === 'transfer' ||
-        String(editingUpdateEntry.id || '').startsWith('tx_out_') ||
-        String(editingUpdateEntry.id || '').startsWith('tx_in_');
+      const previousBalance = Math.max(0, currentBalance - oldDelta);
+      const nextDelta = newBalance - previousBalance;
 
-      if (isTransferHistory && editingUpdateEntry.sourceTxId) {
-        const updatedAmt = Math.max(1, newBalance);
-        setTransactions((prev) =>
-          prev.map((tx) =>
-            String(tx.id) === String(editingUpdateEntry.sourceTxId)
+      if (nextDelta === 0) {
+        setBalanceUpdates((prev) => prev.filter((u) => String(u.id) !== String(editingUpdateEntry.id)));
+      } else {
+        setBalanceUpdates((prev) =>
+          prev.map((u) =>
+            String(u.id) === String(editingUpdateEntry.id)
               ? {
-                  ...tx,
-                  amount: updatedAmt,
+                  ...u,
+                  timestamp: nowIso,
+                  previousBalance,
+                  newBalance,
+                  delta: nextDelta,
                   note: cleanNote,
+                  recordedAsAdjustment: Boolean(updateBalanceForm.recordAsAdjustment),
                 }
-              : tx
+              : u
           )
         );
-      } else {
-        const previousBalance = Math.max(0, currentBalance - oldDelta);
-        const nextDelta = newBalance - previousBalance;
-
-        if (nextDelta === 0) {
-          setBalanceUpdates((prev) =>
-            prev.filter((u) => String(u.id) !== String(editingUpdateEntry.id))
-          );
-          if (editingUpdateEntry.sourceTxId) {
-            setTransactions((prev) =>
-              prev.filter((tx) => String(tx.id) !== String(editingUpdateEntry.sourceTxId))
-            );
-          }
-        } else {
-          const targetTxId = editingUpdateEntry.sourceTxId || 'tx_adj_' + Date.now();
-          setBalanceUpdates((prev) =>
-            prev.map((u) =>
-              String(u.id) === String(editingUpdateEntry.id)
-                ? {
-                    ...u,
-                    timestamp: nowIso,
-                    previousBalance,
-                    newBalance,
-                    delta: nextDelta,
-                    note: cleanNote,
-                    recordedAsAdjustment: Boolean(updateBalanceForm.recordAsAdjustment),
-                    sourceTxId: targetTxId,
-                  }
-                : u
-            )
-          );
-
-          setTransactions((prev) => {
-            const exists = prev.some((tx) => String(tx.id) === String(targetTxId));
-            const nextTx = {
-              id: targetTxId,
-              type: 'adjustment',
-              delta: nextDelta,
-              amount: Math.abs(nextDelta),
-              date: editingUpdateEntry.date || todayStr,
-              accountId: accKey,
-              toAccountId: '',
-              category: updateBalanceForm.recordAsAdjustment ? 'Penyesuaian Saldo' : 'Update Saldo',
-              note: cleanNote,
-              isAdjustment: Boolean(updateBalanceForm.recordAsAdjustment),
-            };
-            return exists
-              ? prev.map((tx) => (String(tx.id) === String(targetTxId) ? nextTx : tx))
-              : [nextTx, ...prev];
-          });
-        }
       }
 
       setExpandedAccountIds((prev) => ({ ...prev, [accKey]: true }));
@@ -1316,9 +1369,7 @@ export default function App() {
       return;
     }
 
-    // Mode Tambah Update Saldo Baru
     const delta = newBalance - currentBalance;
-
     if (delta === 0) {
       showToast('Nilai saldo baru sama dengan saldo saat ini (selisih Rp 0).', 'error');
       return;
@@ -1339,7 +1390,6 @@ export default function App() {
       sourceTxId: adjId,
     };
 
-    // Bersihkan transfer lama pada akun ini jika user mengupdate saldo langsung agar tidak menimpa nilai baru
     setTransactions((prev) =>
       prev.filter(
         (tx) =>
@@ -1349,14 +1399,9 @@ export default function App() {
           )
       )
     );
-    setAccounts((prev) =>
-      prev.map((a) => (String(a.id) === accKey ? { ...a, balance: newBalance } : a))
-    );
+    setAccounts((prev) => prev.map((a) => (String(a.id) === accKey ? { ...a, balance: newBalance } : a)));
     setBalanceUpdates((prev) => [updateEntry, ...prev]);
-    setExpandedAccountIds((prev) => ({
-      ...prev,
-      [accKey]: true,
-    }));
+    setExpandedAccountIds((prev) => ({ ...prev, [accKey]: true }));
     setIsUpdateBalanceModalOpen(false);
     setUpdatingAccount(null);
     showToast(
@@ -1367,7 +1412,7 @@ export default function App() {
   };
 
   // ==========================================
-  // HANDLER KELOLA TRANSFER
+  // HANDLER TRANSFER ANTAR REKENING
   // ==========================================
 
   const openAddTransactionModal = () => {
@@ -1381,7 +1426,6 @@ export default function App() {
     const secondAcc = accounts[1]?.id || firstAcc;
 
     setEditingTxId(null);
-    setBalanceWarning(null);
     setTxForm({
       type: 'transfer',
       amountFormatted: '',
@@ -1394,32 +1438,11 @@ export default function App() {
     setIsTxModalOpen(true);
   };
 
-  const openEditTransactionModal = (tx) => {
-    setEditingTxId(tx.id);
-    setBalanceWarning(null);
-    setTxForm({
-      type: 'transfer',
-      amountFormatted: formatThousandInput(tx.amount),
-      date: tx.date,
-      accountId: tx.accountId,
-      toAccountId: tx.toAccountId || (accounts[1]?.id || accounts[0]?.id || ''),
-      category: tx.category || 'Transfer Antar Rekening',
-      note: tx.note || '',
-    });
-    setIsTxModalOpen(true);
-  };
-
-  // Fungsi penyimpanan transfer atomik dengan pengecekan saldo minus
   const commitTransactionSave = (payload) => {
     setTransactions((prev) => {
       const next = editingTxId
         ? prev.map((t) => (String(t.id) === String(editingTxId) ? payload : t))
         : [payload, ...prev];
-      try {
-        localStorage.setItem(STORAGE_KEY_TRANSACTIONS, JSON.stringify(next));
-      } catch (err) {
-        console.error('Gagal menyimpan transfer:', err);
-      }
       return next;
     });
 
@@ -1487,28 +1510,12 @@ export default function App() {
     commitTransactionSave(payload);
   };
 
-  const handleDeleteTransaction = (tx) => {
-    setConfirmDialog({
-      isOpen: true,
-      title: 'Hapus Catatan Transaksi?',
-      message: `Transaksi "${tx.category}" sebesar ${formatIDR(tx.amount)} pada ${formatDateID(tx.date)} akan dihapus dan saldo rekening otomatis disesuaikan kembali.`,
-      confirmLabel: 'Hapus Transaksi',
-      danger: true,
-      onConfirm: () => {
-        setTransactions((prev) => prev.filter((t) => t.id !== tx.id));
-        setConfirmDialog((c) => ({ ...c, isOpen: false }));
-        showToast('Transaksi dihapus & saldo disesuaikan.');
-      },
-    });
-  };
-
   // ==========================================
-  // EKSPOR CSV & RESET DATA
+  // EKSPOR CSV & KOSONGKAN DATA
   // ==========================================
 
   const handleExportCSV = () => {
     const accountNameById = (id) => accounts.find((a) => a.id === id)?.name || '-';
-
     const headers = [
       'Tanggal',
       'Jenis',
@@ -1516,21 +1523,18 @@ export default function App() {
       'Rekening/Dompet Tujuan',
       'Kategori',
       'Nominal (IDR)',
-      'Catatan'
+      'Catatan',
     ];
 
     const sortedTx = [...transactions].sort((a, b) => b.date.localeCompare(a.date));
-
     const rows = sortedTx.map((tx) => {
-      const jenisLabel = 'Transfer';
       const asal = accountNameById(tx.accountId);
       const tujuan = accountNameById(tx.toAccountId);
       const safeNote = `"${(tx.note || '').replace(/"/g, '""')}"`;
       const safeCat = `"${(tx.category || '').replace(/"/g, '""')}"`;
-      return [tx.date, jenisLabel, `"${asal}"`, `"${tujuan}"`, safeCat, tx.amount, safeNote].join(',');
+      return [tx.date, 'Transfer', `"${asal}"`, `"${tujuan}"`, safeCat, tx.amount, safeNote].join(',');
     });
 
-    // Tambahkan ringkasan saldo rekening di bagian bawah CSV
     const summarySection = [
       '',
       'RINGKASAN SALDO REKENING & DOMPET',
@@ -1539,7 +1543,7 @@ export default function App() {
         const typeObj = ACCOUNT_TYPES.find((t) => t.id === acc.type);
         return `"${acc.name}","${typeObj?.label || acc.type}",${acc.currentBalance}`;
       }),
-      `"TOTAL GABUNGAN","",${balanceSummary.totalAll}`
+      `"TOTAL GABUNGAN","",${balanceSummary.totalAll}`,
     ];
 
     const csvContent = '\uFEFF' + [headers.join(','), ...rows, ...summarySection].join('\n');
@@ -1547,7 +1551,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Rekap-DompetKu-${getTodayString()}.csv`;
+    a.download = `Rekap-DompetAksara-${getTodayString()}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1556,25 +1560,310 @@ export default function App() {
     showToast('File CSV berhasil diunduh!');
   };
 
-  const handleResetData = () => {
-    setConfirmDialog({
-      isOpen: true,
-      title: 'Atur Ulang Data Aplikasi?',
-      message:
-        'Pilih ini untuk mengembalikan seluruh daftar rekening dan transaksi ke data contoh awal (BCA, Mandiri, GoPay, Dompet Tunai). Data yang sudah Anda input akan terganti.',
-      confirmLabel: 'Reset ke Data Contoh',
-      danger: true,
-      onConfirm: () => {
-        const { sampleAccounts, sampleTransactions } = generateSampleData();
-        setAccounts(sampleAccounts);
-        setTransactions(sampleTransactions);
-        const today = new Date();
-        setSelectedMonth(today.getMonth());
-        setSelectedYear(today.getFullYear());
-        setConfirmDialog((c) => ({ ...c, isOpen: false }));
-        showToast('Data berhasil dikembalikan ke contoh awal.');
-      },
-    });
+  // ==========================================
+  // HANDLER IMPOR CSV & TEMPLATE
+  // ==========================================
+
+  const openImportCsvModal = () => {
+    setCsvFileName('');
+    setCsvRawText('');
+    setCsvImportMode('auto');
+    setCsvImportStrategy('merge');
+    setCsvIncludeAccounts(true);
+    setIsImportCsvModalOpen(true);
+  };
+
+  const handleDownloadCsvTemplate = () => {
+    const today = getTodayString();
+    const lines = [
+      'Tanggal,Jenis,Rekening/Dompet Asal,Rekening/Dompet Tujuan,Kategori,Nominal (IDR),Catatan',
+      `${today},Pengeluaran,"Bank BCA","","Makan & Minum",75000,"Makan siang berdua"`,
+      `${today},Pengeluaran,"GoPay","","Transportasi & BBM",50000,"Isi bensin motor"`,
+      `${today},Transfer,"Bank BCA","GoPay","Top Up E-Wallet",300000,"Top up operasional mingguan"`,
+      '',
+      'RINGKASAN SALDO REKENING & DOMPET',
+      'Nama Rekening/Dompet,Jenis,Saldo Saat Ini (IDR)',
+      '"Bank BCA","Rekening Bank",12500000',
+      '"GoPay","E-Wallet",1350000',
+    ];
+    const csvContent = '\uFEFF' + lines.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Template-Impor-DompetAksara.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Template CSV berhasil diunduh!');
+  };
+
+  const handleCsvFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCsvFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '').replace(/^\uFEFF/, '');
+      setCsvRawText(text);
+    };
+    reader.onerror = () => {
+      showToast('Gagal membaca file CSV.', 'error');
+    };
+    reader.readAsText(file, 'UTF-8');
+    e.target.value = '';
+  };
+
+  const csvParsedData = useMemo(() => {
+    if (!csvRawText.trim()) {
+      return { previewRows: [], transfers: [], expenses: [], accountSummaries: [], totalValid: 0 };
+    }
+
+    const rawLines = csvRawText
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .split('\n');
+
+    const nonEmptyLines = rawLines.map((l) => l.trim());
+    const firstContentLine = nonEmptyLines.find((l) => l.length > 0) || '';
+    const delimiter = detectCsvDelimiter(firstContentLine);
+
+    const transfers = [];
+    const parsedExpenses = [];
+    const accountSummaries = [];
+    const previewRows = [];
+
+    let inAccountSummarySection = false;
+    let headerMap = null;
+
+    for (let i = 0; i < nonEmptyLines.length; i++) {
+      const line = nonEmptyLines[i];
+      if (!line) continue;
+
+      if (line.toUpperCase().includes('RINGKASAN SALDO REKENING')) {
+        inAccountSummarySection = true;
+        continue;
+      }
+
+      const cols = parseCsvLine(line, delimiter);
+
+      if (inAccountSummarySection) {
+        const firstColUpper = (cols[0] || '').toUpperCase();
+        if (
+          firstColUpper.includes('NAMA REKENING') ||
+          firstColUpper.includes('TOTAL GABUNGAN')
+        ) {
+          continue;
+        }
+        const accName = (cols[0] || '').trim();
+        const accTypeRaw = (cols[1] || '').toLowerCase();
+        const accBalance = parseCsvAmount(cols[2]);
+        if (accName) {
+          let type = 'bank';
+          if (accTypeRaw.includes('wallet') || accTypeRaw.includes('e-wallet')) type = 'ewallet';
+          else if (accTypeRaw.includes('tunai') || accTypeRaw.includes('cash')) type = 'cash';
+          accountSummaries.push({ name: accName, type, balance: accBalance });
+        }
+        continue;
+      }
+
+      // Deteksi baris header utama
+      const lowerCols = cols.map((c) => c.toLowerCase());
+      if (
+        !headerMap &&
+        (lowerCols.some((c) => c.includes('tanggal') || c === 'date') ||
+          lowerCols.some((c) => c.includes('nominal') || c.includes('jumlah') || c === 'amount'))
+      ) {
+        headerMap = {
+          date: lowerCols.findIndex((c) => c.includes('tanggal') || c === 'date'),
+          type: lowerCols.findIndex((c) => c.includes('jenis') || c === 'type'),
+          fromAccount: lowerCols.findIndex((c) => c.includes('asal') || c.includes('rekening') || c.includes('dompet') || c === 'account'),
+          toAccount: lowerCols.findIndex((c) => c.includes('tujuan') || c === 'to'),
+          category: lowerCols.findIndex((c) => c.includes('kategori') || c === 'category'),
+          amount: lowerCols.findIndex((c) => c.includes('nominal') || c.includes('jumlah') || c.includes('harga') || c === 'amount'),
+          note: lowerCols.findIndex((c) => c.includes('catatan') || c.includes('keterangan') || c === 'note'),
+        };
+        continue;
+      }
+
+      // Ambil nilai berdasarkan headerMap atau urutan kolom standar
+      const getCol = (idx, fallbackIdx) => {
+        const target = idx !== undefined && idx >= 0 ? idx : fallbackIdx;
+        return target >= 0 && target < cols.length ? cols[target] : '';
+      };
+
+      const rawDate = getCol(headerMap?.date, 0);
+      const normDate = normalizeCsvDate(rawDate);
+      if (!normDate) continue;
+
+      if (csvImportMode === 'expenses') {
+        const rawCategory = getCol(headerMap?.category, cols.length >= 6 ? 4 : 1) || EXPENSE_CATEGORIES[0];
+        const rawAmount = getCol(headerMap?.amount, cols.length >= 6 ? 5 : 2);
+        const amount = parseCsvAmount(rawAmount);
+        if (amount <= 0) continue;
+
+        const rawAccount = getCol(headerMap?.fromAccount, cols.length >= 6 ? 2 : 3);
+        const rawNote = getCol(headerMap?.note, cols.length >= 6 ? 6 : 4);
+
+        const item = {
+          date: normDate,
+          kind: 'Pengeluaran',
+          category: rawCategory,
+          accountName: rawAccount,
+          toAccountName: '',
+          amount,
+          note: rawNote,
+        };
+        parsedExpenses.push(item);
+        previewRows.push(item);
+      } else {
+        const rawType = (getCol(headerMap?.type, 1) || '').toLowerCase();
+        const rawFrom = getCol(headerMap?.fromAccount, 2);
+        const rawTo = getCol(headerMap?.toAccount, 3);
+        const rawCategory = getCol(headerMap?.category, 4) || 'Pengeluaran Lainnya';
+        const amount = parseCsvAmount(getCol(headerMap?.amount, 5));
+        const rawNote = getCol(headerMap?.note, 6);
+
+        if (amount <= 0) continue;
+
+        const isTransfer = rawType.includes('transfer') || (rawFrom && rawTo && rawTo !== '-');
+        if (isTransfer) {
+          const item = {
+            date: normDate,
+            kind: 'Transfer',
+            category: rawCategory || 'Transfer Antar Rekening',
+            accountName: rawFrom,
+            toAccountName: rawTo,
+            amount,
+            note: rawNote,
+          };
+          transfers.push(item);
+          previewRows.push(item);
+        } else {
+          const item = {
+            date: normDate,
+            kind: 'Pengeluaran',
+            category: rawCategory,
+            accountName: rawFrom,
+            toAccountName: '',
+            amount,
+            note: rawNote,
+          };
+          parsedExpenses.push(item);
+          previewRows.push(item);
+        }
+      }
+    }
+
+    return {
+      previewRows,
+      transfers,
+      expenses: parsedExpenses,
+      accountSummaries,
+      totalValid: transfers.length + parsedExpenses.length + (csvImportMode === 'auto' && csvIncludeAccounts ? accountSummaries.length : 0),
+    };
+  }, [csvRawText, csvImportMode, csvIncludeAccounts]);
+
+  const handleExecuteCsvImport = () => {
+    const { transfers, expenses: importedExpenses, accountSummaries } = csvParsedData;
+    const willImportAccounts = csvImportMode === 'auto' && csvIncludeAccounts && accountSummaries.length > 0;
+
+    if (transfers.length === 0 && importedExpenses.length === 0 && !willImportAccounts) {
+      showToast('Tidak ada data valid yang dapat diimpor dari file CSV.', 'error');
+      return;
+    }
+
+    // Siapkan peta rekening yang ada / baru
+    let nextAccounts = csvImportStrategy === 'replace' && willImportAccounts ? [] : [...accounts];
+    const findOrCreateAccountId = (name, defaultType = 'bank') => {
+      const clean = String(name || '').trim();
+      if (!clean || clean === '-') return '';
+      const existing = nextAccounts.find((a) => a.name.toLowerCase() === clean.toLowerCase());
+      if (existing) return existing.id;
+      const colorPool = ACCOUNT_COLORS.map((c) => c.id);
+      const newAcc = {
+        id: 'acc_csv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: clean,
+        type: defaultType,
+        color: colorPool[nextAccounts.length % colorPool.length],
+        accountNumber: '',
+        customLogo: '',
+        balance: 0,
+      };
+      nextAccounts.push(newAcc);
+      return newAcc.id;
+    };
+
+    let updatedAccCount = 0;
+    if (willImportAccounts) {
+      accountSummaries.forEach((accSum) => {
+        const existingIdx = nextAccounts.findIndex(
+          (a) => a.name.toLowerCase() === accSum.name.toLowerCase()
+        );
+        if (existingIdx >= 0) {
+          nextAccounts[existingIdx] = {
+            ...nextAccounts[existingIdx],
+            type: accSum.type || nextAccounts[existingIdx].type,
+            balance: Math.max(0, Number(accSum.balance) || 0),
+          };
+        } else {
+          const colorPool = ACCOUNT_COLORS.map((c) => c.id);
+          nextAccounts.push({
+            id: 'acc_csv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: accSum.name,
+            type: accSum.type || 'bank',
+            color: colorPool[nextAccounts.length % colorPool.length],
+            accountNumber: '',
+            customLogo: '',
+            balance: Math.max(0, Number(accSum.balance) || 0),
+          });
+        }
+        updatedAccCount++;
+      });
+    }
+
+    const newTransferObjects = transfers.map((t, idx) => ({
+      id: `tx_csv_${Date.now()}_${idx}`,
+      type: 'transfer',
+      amount: t.amount,
+      date: t.date,
+      accountId: findOrCreateAccountId(t.accountName),
+      toAccountId: findOrCreateAccountId(t.toAccountName),
+      category: t.category || 'Transfer Antar Rekening',
+      note: t.note || '',
+    }));
+
+    const newExpenseObjects = importedExpenses.map((ex, idx) => ({
+      id: `exp_csv_${Date.now()}_${idx}`,
+      category: ex.category || EXPENSE_CATEGORIES[0],
+      amount: ex.amount,
+      date: ex.date,
+      accountId: ex.accountName ? findOrCreateAccountId(ex.accountName) : '',
+      note: ex.note || '',
+    }));
+
+    setAccounts(nextAccounts);
+
+    if (newTransferObjects.length > 0 || (csvImportStrategy === 'replace' && csvImportMode === 'auto')) {
+      setTransactions((prev) =>
+        csvImportStrategy === 'replace' ? newTransferObjects : [...newTransferObjects, ...prev]
+      );
+    }
+
+    if (newExpenseObjects.length > 0 || csvImportStrategy === 'replace') {
+      setExpenses((prev) =>
+        csvImportStrategy === 'replace' ? newExpenseObjects : [...newExpenseObjects, ...prev]
+      );
+    }
+
+    const summaryParts = [];
+    if (newExpenseObjects.length > 0) summaryParts.push(`${newExpenseObjects.length} pengeluaran`);
+    if (newTransferObjects.length > 0) summaryParts.push(`${newTransferObjects.length} transfer`);
+    if (updatedAccCount > 0) summaryParts.push(`${updatedAccCount} rekening`);
+
+    setIsImportCsvModalOpen(false);
+    showToast(`Impor CSV berhasil: ${summaryParts.join(', ')} tersimpan.`);
   };
 
   const handleClearEmptyData = () => {
@@ -1651,7 +1940,6 @@ export default function App() {
     const existingDebt = editingDebtId ? debts.find((d) => d.id === editingDebtId) : null;
     const rawPaid = Math.min(totalAmount, Math.max(0, parseThousandInput(debtForm.paidAmountFormatted)));
 
-    // Sinkronkan jumlah bulan terceklist jika tenor berubah
     const prevPaidMonths = Array.isArray(existingDebt?.paidMonths)
       ? existingDebt.paidMonths.filter((m) => m >= 1 && m <= tenorMonths)
       : [];
@@ -1729,30 +2017,6 @@ export default function App() {
         ? `Bulan ke-${monthNumber} pada "${debt.title}" diceklis lunas.`
         : `Ceklis bulan ke-${monthNumber} pada "${debt.title}" dibatalkan.`
     );
-  };
-
-  const handlePayInstallment = (debt, stepAmount = 100000) => {
-    const total = Math.max(0, Number(debt.totalAmount) || 0);
-    const remaining = Math.max(0, total - (Number(debt.paidAmount) || 0));
-    if (remaining <= 0) {
-      showToast('Hutang/cicilan ini sudah lunas.', 'error');
-      return;
-    }
-    const addPaid = Math.min(remaining, stepAmount);
-    const nextPaid = (Number(debt.paidAmount) || 0) + addPaid;
-    const tenor = Math.max(1, Math.min(120, Number(debt.tenorMonths) || 12));
-    const completedCount =
-      nextPaid >= total
-        ? tenor
-        : Math.min(tenor, Math.floor(nextPaid / Math.max(1, total / tenor)));
-    const nextMonths = Array.from({ length: completedCount }, (_, i) => i + 1);
-
-    setDebts((prev) =>
-      prev.map((d) =>
-        d.id === debt.id ? { ...d, paidAmount: nextPaid, tenorMonths: tenor, paidMonths: nextMonths } : d
-      )
-    );
-    showToast(`Pembayaran ${formatIDR(addPaid)} dicatat untuk "${debt.title}".`);
   };
 
   const handleDeleteDebt = (debt) => {
@@ -1878,6 +2142,10 @@ export default function App() {
     });
   };
 
+  // ==========================================
+  // RINGKASAN & GRAFIK
+  // ==========================================
+
   const debtSummary = useMemo(() => {
     let totalDebt = 0;
     let totalPaid = 0;
@@ -1933,7 +2201,6 @@ export default function App() {
     [monthlyExpenses]
   );
 
-  // Ringkasan kategori pengeluaran bulan terpilih untuk breakdown & filter
   const expenseCategoryBreakdown = useMemo(() => {
     const map = {};
     monthlyExpenses.forEach((exp) => {
@@ -1968,30 +2235,6 @@ export default function App() {
     [filteredMonthlyExpenses]
   );
 
-  // Rekap grafik garis naik-turun jumlah transaksi pengeluaran per tanggal pada bulan terpilih
-  const expenseCountLineChartData = useMemo(() => {
-    const byDate = {};
-    filteredMonthlyExpenses.forEach((exp) => {
-      const dateKey = exp.date || getTodayString();
-      if (!byDate[dateKey]) {
-        byDate[dateKey] = { date: dateKey, count: 0, totalAmount: 0 };
-      }
-      byDate[dateKey].count += 1;
-      byDate[dateKey].totalAmount += Number(exp.amount) || 0;
-    });
-
-    const points = Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
-    const maxCount = points.reduce((max, p) => Math.max(max, p.count), 1);
-    const minCount = points.reduce((min, p) => Math.min(min, p.count), 0);
-
-    return {
-      points,
-      minCount,
-      maxCount: maxCount === minCount ? minCount + 1 : maxCount,
-    };
-  }, [filteredMonthlyExpenses]);
-
-  // Rekap grafik garis total pengeluaran per bulan dalam setahun (Jan - Des)
   const yearlyExpenseLineChartData = useMemo(() => {
     const monthlyTotals = Array.from({ length: 12 }, (_, monthIdx) => ({
       monthIdx,
@@ -2034,12 +2277,9 @@ export default function App() {
     };
   }, [expenses, selectedYear, expenseCategoryFilter, expenseSearchQuery, accounts]);
 
-  // Helper mencari info rekening & warna
   const getAccountById = (id) => accountsWithBalance.find((a) => String(a.id) === String(id));
-  const getColorMeta = (colorId) =>
-    ACCOUNT_COLORS.find((c) => c.id === colorId) || ACCOUNT_COLORS[0];
-  const getTypeMeta = (typeId) =>
-    ACCOUNT_TYPES.find((t) => t.id === typeId) || ACCOUNT_TYPES[0];
+  const getColorMeta = (colorId) => ACCOUNT_COLORS.find((c) => c.id === colorId) || ACCOUNT_COLORS[0];
+  const getTypeMeta = (typeId) => ACCOUNT_TYPES.find((t) => t.id === typeId) || ACCOUNT_TYPES[0];
 
   const balanceSummary = useMemo(() => {
     let totalAll = 0;
@@ -2077,24 +2317,6 @@ export default function App() {
     }
     return map;
   }, [accountsWithBalance, transactions, editingTxId]);
-
-  const sixMonthsChartData = useMemo(() => {
-    const result = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(selectedYear, selectedMonth - i, 1);
-      const y = d.getFullYear();
-      const m = d.getMonth();
-      const transfer = transactions
-        .filter((tx) => {
-          if (tx.type !== 'transfer' || !tx.date) return false;
-          const [ty, tm] = tx.date.split('-').map(Number);
-          return ty === y && tm - 1 === m;
-        })
-        .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
-      result.push({ label: SHORT_MONTH_NAMES_ID[m], transfer });
-    }
-    return result;
-  }, [transactions, selectedMonth, selectedYear]);
 
   const handlePrevMonth = () => {
     if (selectedMonth === 0) {
@@ -2210,77 +2432,12 @@ export default function App() {
 
   const toggleAccountExpand = (accountId) => {
     const key = String(accountId);
-    setExpandedAccountIds((prev) => {
-      const nextValue = !prev[key];
-      return {
-        ...prev,
-        [key]: nextValue,
-      };
-    });
+    setExpandedAccountIds((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
   };
 
-  // Nilai maksimum grafik 6 bulan untuk skala tinggi batang
-  const maxChartValue = useMemo(() => {
-    let max = 100000;
-    sixMonthsChartData.forEach((d) => {
-      if (d.transfer > max) max = d.transfer;
-    });
-    return max;
-  }, [sixMonthsChartData]);
-
-  // Data grafik batang divergen untuk akumulasi update saldo per tanggal
-  const divergenceChartData = useMemo(() => {
-    const filtered =
-      updateHistoryAccountFilter === 'all'
-        ? allBalanceUpdates
-        : allBalanceUpdates.filter((u) =>
-            (u.accounts || []).some((name) => name === updateHistoryAccountFilter)
-          );
-    const items = [...filtered].slice(0, 10).reverse();
-    const maxAbs = items.reduce(
-      (acc, item) => Math.max(acc, Math.abs(Number(item.delta) || 0)),
-      1
-    );
-    return { items, maxAbs };
-  }, [allBalanceUpdates, updateHistoryAccountFilter]);
-
-  // Data grafik garis pergerakan naik-turun total saldo keseluruhan per update tanggal
-  const balanceLineChartData = useMemo(() => {
-    const filtered =
-      updateHistoryAccountFilter === 'all'
-        ? allBalanceUpdates
-        : allBalanceUpdates.filter((u) =>
-            (u.accounts || []).some((name) => name === updateHistoryAccountFilter)
-          );
-
-    const chronological = [...filtered].sort((a, b) => a.date.localeCompare(b.date));
-    let runningTotal = 0;
-
-    const points = chronological.map((item) => {
-      const delta = Number(item.delta) || 0;
-      const explicitTotal = Number(item.totalNewBalance) || 0;
-      runningTotal = explicitTotal > 0 ? explicitTotal : Math.max(0, runningTotal + delta);
-
-      return {
-        id: item.id,
-        date: item.date,
-        count: item.count,
-        delta,
-        totalBalance: runningTotal,
-      };
-    });
-
-    const minVal = points.reduce((min, p) => Math.min(min, p.totalBalance), 0);
-    const maxVal = points.reduce((max, p) => Math.max(max, p.totalBalance), 1);
-
-    return {
-      points,
-      minVal,
-      maxVal: maxVal === minVal ? minVal + 1 : maxVal,
-    };
-  }, [allBalanceUpdates, updateHistoryAccountFilter]);
-
-  // Rekap grafik garis total saldo per bulan dalam setahun (Jan - Des)
   const yearlyBalanceLineChartData = useMemo(() => {
     const filtered =
       updateHistoryAccountFilter === 'all'
@@ -2299,15 +2456,13 @@ export default function App() {
       hasData: false,
     }));
 
-    let carryBalance =
+    const carryBalance =
       updateHistoryAccountFilter === 'all'
         ? balanceSummary.totalAll
         : accountsWithBalance
             .filter((acc) => acc.name === updateHistoryAccountFilter)
             .reduce((sum, acc) => sum + (Number(acc.currentBalance) || 0), 0);
 
-    // Hitung saldo akhir tiap bulan pada tahun terpilih dari riwayat update kronologis
-    const yearCutoff = `${selectedYear}-12-31`;
     const priorUpdates = sortedAll.filter((u) => u.date < `${selectedYear}-01-01`);
     let runningBalance = 0;
 
@@ -2350,7 +2505,6 @@ export default function App() {
     };
   }, [allBalanceUpdates, updateHistoryAccountFilter, selectedYear, balanceSummary.totalAll, accountsWithBalance]);
 
-  // Rekap grafik garis total kewajiban/cicilan per bulan dalam setahun (Jan - Des)
   const yearlyDebtLineChartData = useMemo(() => {
     const monthlyBuckets = Array.from({ length: 12 }, (_, monthIdx) => ({
       monthIdx,
@@ -2396,7 +2550,7 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-24 md:pb-12">
       {/* NOTIFIKASI TOAST */}
       {toast && (
-        <div className="fixed top-4 right-4 z-50 max-w-sm animate-bounce">
+        <div className="fixed top-4 right-4 z-50 max-w-sm">
           <div
             className={`flex items-center gap-3 px-4 py-3 rounded-2xl shadow-lg border ${
               toast.type === 'error'
@@ -2432,16 +2586,22 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Menu Profil & PIN */}
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setIsProfileMenuOpen((prev) => !prev)}
+                onClick={() => {
+                  setIsNavMenuOpen(false);
+                  setIsProfileMenuOpen((prev) => !prev);
+                }}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
                 title="Menu Profil & PIN"
                 aria-expanded={isProfileMenuOpen}
               >
                 <UsersIcon className="w-4 h-4" />
-                <span>{activeProfile?.name || 'Profil'}</span>
+                <span className="max-w-[90px] sm:max-w-[140px] truncate">
+                  {activeProfile?.name || 'Profil'}
+                </span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
                     isProfileMenuOpen ? 'rotate-180' : ''
@@ -2502,54 +2662,110 @@ export default function App() {
               )}
             </div>
 
-            <nav
-              aria-label="Navigasi utama"
-              className="hidden md:flex items-center gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80"
-            >
+            {/* Navigasi Extend (1 Tombol Dropdown untuk Saldo, Hutang/Cicilan, Catatan Pengeluaran) */}
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => setActiveTab('accounts')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
-                  activeTab === 'accounts'
-                    ? 'bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/60'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                onClick={() => {
+                  setIsProfileMenuOpen(false);
+                  setIsNavMenuOpen((prev) => !prev);
+                }}
+                aria-expanded={isNavMenuOpen}
+                aria-haspopup="menu"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition"
               >
-                Saldo
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('debts')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
-                  activeTab === 'debts'
-                    ? 'bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/60'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <span>Hutang/Cicilan</span>
-                {debts.length > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-900 text-white">
-                    {debts.length}
+                {(() => {
+                  const ActiveIcon = activeNavItem.icon;
+                  return <ActiveIcon className="w-4 h-4 text-emerald-300 shrink-0" />;
+                })()}
+                <span className="max-w-[110px] sm:max-w-[160px] truncate">
+                  {activeNavItem.label}
+                </span>
+                {activeNavItem.badge && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white/15 text-white">
+                    {activeNavItem.badge}
                   </span>
                 )}
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-slate-300 transition-transform ${
+                    isNavMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('expenses')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
-                  activeTab === 'expenses'
-                    ? 'bg-white text-slate-900 shadow-xs ring-1 ring-slate-200/60'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <span>Catatan Pengeluaran</span>
-                {monthlyExpenses.length > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-100 text-rose-700">
-                    {monthlyExpenses.length}
-                  </span>
-                )}
-              </button>
-            </nav>
+
+              {isNavMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setIsNavMenuOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div
+                    role="menu"
+                    aria-label="Pilih menu navigasi"
+                    className="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-slate-200 shadow-xl p-1.5 z-40 space-y-1"
+                  >
+                    {navMenuItems.map((item) => {
+                      const ItemIcon = item.icon;
+                      const isActive = activeTab === item.id;
+                      const dynamicBadge =
+                        item.id === 'expenses'
+                          ? monthlyExpenses.length > 0
+                            ? String(monthlyExpenses.length)
+                            : null
+                          : item.badge;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setActiveTab(item.id);
+                            setIsNavMenuOpen(false);
+                          }}
+                          className={`w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2.5 transition ${
+                            isActive
+                              ? 'bg-slate-900 text-white shadow-2xs'
+                              : 'text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                                isActive
+                                  ? 'bg-white/15 text-emerald-300'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              <ItemIcon className="w-4 h-4" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold truncate">{item.label}</p>
+                              <p
+                                className={`text-[10px] truncate ${
+                                  isActive ? 'text-slate-300' : 'text-slate-400'
+                                }`}
+                              >
+                                {item.desc}
+                              </p>
+                            </div>
+                          </div>
+                          {dynamicBadge && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                isActive ? 'bg-white/20 text-white' : item.badgeClass
+                              }`}
+                            >
+                              {dynamicBadge}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
 
             <button
               type="button"
@@ -2558,16 +2774,58 @@ export default function App() {
               title={hideBalance ? 'Tampilkan Saldo' : 'Sembunyikan Saldo'}
             >
               {hideBalance ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-              <span className="hidden sm:inline">{hideBalance ? 'Tampilkan' : 'Sembunyikan'}</span>
+              <span className="hidden lg:inline">{hideBalance ? 'Tampilkan' : 'Sembunyikan'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDriveScriptInput(driveConfig.scriptUrl || DEFAULT_DRIVE_SCRIPT_URL);
+                setIsDriveModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 text-slate-700 text-xs font-semibold transition"
+              title="Pengaturan Google Drive"
+            >
+              <span
+                className={`w-2.5 h-2.5 rounded-full ${
+                  driveSyncState === 'syncing'
+                    ? 'bg-amber-500 animate-pulse'
+                    : driveSyncState === 'connected'
+                    ? 'bg-emerald-500'
+                    : driveSyncState === 'error'
+                    ? 'bg-rose-500'
+                    : 'bg-slate-400'
+                }`}
+              />
+              <span className="hidden lg:inline">
+                {driveSyncState === 'syncing'
+                  ? 'Sinkronisasi...'
+                  : driveSyncState === 'connected'
+                  ? 'Drive Aktif'
+                  : driveSyncState === 'error'
+                  ? 'Drive (Gagal)'
+                  : 'Google Drive'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={openImportCsvModal}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 text-slate-700 text-xs font-semibold transition"
+              title="Impor CSV"
+            >
+              <Upload className="w-4 h-4 text-emerald-600" />
+              <span className="hidden lg:inline">Impor CSV</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportCSV}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition"
+              title="Ekspor CSV"
             >
               <Download className="w-4 h-4" />
-              <span className="hidden sm:inline">Ekspor CSV</span>
+              <span className="hidden lg:inline">Ekspor CSV</span>
             </button>
           </div>
         </div>
@@ -2576,7 +2834,6 @@ export default function App() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {activeTab === 'accounts' && (
           <section className="space-y-6">
-            {/* Banner Total Saldo Gabungan & Grafik Garis */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 text-white rounded-3xl p-6 shadow-sm flex flex-col justify-between gap-5 ring-1 ring-slate-900/5">
                 <div className="flex items-start justify-between gap-3">
@@ -3003,7 +3260,6 @@ export default function App() {
             </div>
 
             <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-2xs space-y-4">
-              {/* Grafik Garis Total Hutang/Cicilan per Bulan dalam Setahun */}
               <div className="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -3261,7 +3517,9 @@ export default function App() {
                             <span>
                               Progres: {progress}% • Sisa: {formatIDR(remainingAmt, hideBalance)}
                             </span>
-                            <span>{formatIDR(paidAmt, hideBalance)} / {formatIDR(totalAmt, hideBalance)}</span>
+                            <span>
+                              {formatIDR(paidAmt, hideBalance)} / {formatIDR(totalAmt, hideBalance)}
+                            </span>
                           </div>
                           <div className="w-full h-2.5 rounded-full bg-slate-200/80 overflow-hidden">
                             <div
@@ -3354,7 +3612,6 @@ export default function App() {
             </div>
 
             <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-2xs space-y-5">
-              {/* Grafik Garis Total Pengeluaran Semua Bulan dalam Setahun */}
               <div className="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -3501,7 +3758,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Filter Kategori & Pencarian */}
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div className="sm:col-span-5">
                   <input
@@ -3542,7 +3798,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Breakdown Kategori Bulanan */}
               {expenseCategoryBreakdown.length > 0 && (
                 <div className="rounded-2xl bg-slate-50/80 border border-slate-200/70 p-4 space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
@@ -3611,7 +3866,10 @@ export default function App() {
                   {filteredMonthlyExpenses.map((exp) => {
                     const acc = getAccountById(exp.accountId);
                     return (
-                      <div key={exp.id} className="py-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/70 px-2 rounded-xl transition">
+                      <div
+                        key={exp.id}
+                        className="py-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/70 px-2 rounded-xl transition"
+                      >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-bold text-slate-900 truncate">{exp.category}</p>
@@ -3697,9 +3955,7 @@ export default function App() {
         </button>
       </nav>
 
-      {/* ==================================================== */}
-      {/* LAYAR KUNCI PIN & PILIH PROFIL                       */}
-      {/* ==================================================== */}
+      {/* LAYAR KUNCI PIN & PILIH PROFIL */}
       {isLocked && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-6 my-8">
@@ -3716,7 +3972,7 @@ export default function App() {
                   <h2 className="text-base font-extrabold text-slate-900">
                     {pendingProfile?.name || 'Profil'}
                   </h2>
-                  <p className="text-xs text-slate-500">Masukkan PIN untuk membuka DompetKu</p>
+                  <p className="text-xs text-slate-500">Masukkan PIN untuk membuka Dompet Aksara</p>
                 </div>
               </div>
               <button
@@ -3729,7 +3985,6 @@ export default function App() {
               </button>
             </div>
 
-            {/* Daftar Profil */}
             <div className="space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 Pilih Profil
@@ -3828,9 +4083,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================================================== */}
-      {/* MODAL TAMBAH / EDIT PROFIL & PIN                     */}
-      {/* ==================================================== */}
+      {/* MODAL TAMBAH / EDIT PROFIL & PIN */}
       {isProfileModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 my-8">
@@ -3925,20 +4178,6 @@ export default function App() {
                 </div>
               </div>
 
-              {!editingProfileId && (
-                <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={profileForm.copyCurrentData}
-                    onChange={(e) =>
-                      setProfileForm((prev) => ({ ...prev, copyCurrentData: e.target.checked }))
-                    }
-                    className="rounded border-slate-300 text-emerald-600"
-                  />
-                  <span>Salin data rekening & catatan dari profil aktif saat ini</span>
-                </label>
-              )}
-
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -3959,9 +4198,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================================================== */}
-      {/* MODAL TAMBAH / EDIT HUTANG & CICILAN                 */}
-      {/* ==================================================== */}
+      {/* MODAL TAMBAH / EDIT HUTANG & CICILAN */}
       {isDebtModalOpen && (
         <div className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 my-8">
@@ -4122,9 +4359,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================================================== */}
-      {/* MODAL TAMBAH / EDIT CATATAN PENGELUARAN              */}
-      {/* ==================================================== */}
+      {/* MODAL TAMBAH / EDIT CATATAN PENGELUARAN */}
       {isExpenseModalOpen && (
         <div className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 my-8">
@@ -4253,9 +4488,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================================================== */}
-      {/* MODAL TRANSFER ANTAR REKENING (TAB SALDO)            */}
-      {/* ==================================================== */}
+      {/* MODAL TRANSFER ANTAR REKENING */}
       {isTxModalOpen && (
         <div className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 my-8">
@@ -4386,9 +4619,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================================================== */}
-      {/* MODAL UPDATE NILAI / SALDO LANGSUNG REKENING & DOMPET */}
-      {/* ==================================================== */}
+      {/* MODAL UPDATE SALDO LANGSUNG */}
       {isUpdateBalanceModalOpen && updatingAccount && (
         <div className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 my-8">
@@ -4400,6 +4631,7 @@ export default function App() {
                 <p className="text-xs text-slate-500">{updatingAccount.name}</p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setIsUpdateBalanceModalOpen(false);
                   setEditingUpdateEntry(null);
@@ -4442,7 +4674,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Pratinjau Selisih Langsung */}
               {(() => {
                 const prevBal = Math.max(0, Number(updatingAccount.currentBalance) || 0);
                 const nextBal = Math.max(0, parseThousandInput(updateBalanceForm.newBalanceFormatted));
@@ -4530,9 +4761,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================================================== */}
       {/* MODAL TAMBAH / EDIT REKENING & DOMPET */}
-      {/* ==================================================== */}
       {isAccModalOpen && (
         <div className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 my-8">
@@ -4541,6 +4770,7 @@ export default function App() {
                 {editingAccId ? 'Edit Rekening / Dompet' : 'Tambah Rekening / Dompet'}
               </h3>
               <button
+                type="button"
                 onClick={() => setIsAccModalOpen(false)}
                 className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
@@ -4549,7 +4779,6 @@ export default function App() {
             </div>
 
             <form onSubmit={handleSaveAccount} className="space-y-4">
-              {/* Jenis Akun */}
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                   Jenis Penyimpanan
@@ -4577,7 +4806,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Nama Rekening / Dompet */}
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                   Nama Rekening / Dompet
@@ -4592,7 +4820,6 @@ export default function App() {
                 />
               </div>
 
-              {/* Info Nomor / Keterangan Singkat */}
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                   Keterangan / 4 Digit Terakhir (Opsional)
@@ -4608,7 +4835,6 @@ export default function App() {
                 />
               </div>
 
-              {/* Fitur Tambah Logo Kustom (URL / Upload File) */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="block text-xs font-semibold text-slate-600">
@@ -4661,7 +4887,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Pilihan Warna Kartu */}
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1.5">
                   Tema Warna Kartu
@@ -4703,9 +4928,347 @@ export default function App() {
         </div>
       )}
 
-      {/* ==================================================== */}
+      {/* MODAL SERVER PENYIMPANAN GOOGLE DRIVE */}
+      {isDriveModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 my-8 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Server Penyimpanan Google Drive</h3>
+                <p className="text-xs text-slate-500">
+                  Sinkronisasi otomatis (localStorage + Apps Script Web App)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDriveModalOpen(false)}
+                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-slate-800">{driveStatusMsg}</span>
+              <span className="text-slate-500">
+                {driveConfig.lastSyncAt ? `Sinkron: ${driveConfig.lastSyncAt}` : 'Belum pernah sinkron'}
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  URL Web App Google Apps Script (/exec)
+                </label>
+                <input
+                  type="url"
+                  value={driveScriptInput}
+                  onChange={(e) => setDriveScriptInput(e.target.value)}
+                  placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+                />
+              </div>
+
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={driveConfig.autoSync !== false}
+                  onChange={(e) =>
+                    saveDriveConfigLocal({ ...driveConfig, autoSync: e.target.checked })
+                  }
+                  className="rounded border-slate-300 text-emerald-600"
+                />
+                <span>Aktifkan Sinkronisasi Otomatis saat data berubah</span>
+              </label>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={testDriveConnection}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                >
+                  Simpan &amp; Tes Koneksi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => pushToDrive(false)}
+                  className="px-3.5 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-bold"
+                >
+                  Simpan ke Drive Sekarang
+                </button>
+                <button
+                  type="button"
+                  onClick={() => pullFromDrive(false)}
+                  className="px-3.5 py-2 rounded-xl border border-sky-300 bg-sky-50 text-sky-800 text-xs font-bold"
+                >
+                  Ambil Data dari Drive
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextCfg = {
+                      scriptUrl: '',
+                      autoSync: true,
+                      lastSyncAt: '',
+                      folderName: '',
+                      disconnectedByUser: true,
+                    };
+                    saveDriveConfigLocal(nextCfg);
+                    setDriveScriptInput('');
+                    setDriveSyncState('local');
+                    setDriveStatusMsg('Koneksi Google Drive diputus (penyimpanan lokal aktif)');
+                    showToast('Koneksi Google Drive diputus.');
+                  }}
+                  className="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-700 text-xs font-semibold"
+                >
+                  Putuskan
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-800">Kode Google Apps Script</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(APPS_SCRIPT_CODE).catch(() => {});
+                    showToast('Kode Apps Script disalin.');
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-semibold"
+                >
+                  Salin Kode
+                </button>
+              </div>
+              <textarea
+                readOnly
+                rows={5}
+                value={APPS_SCRIPT_CODE}
+                className="w-full p-2.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[11px]"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={exportJsonBackup}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold"
+                >
+                  Unduh JSON
+                </button>
+                <label className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold cursor-pointer">
+                  Pulihkan JSON
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={importJsonBackup}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDriveModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL IMPOR CSV */}
+      {isImportCsvModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-5 my-8 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Impor Data CSV</h3>
+                <p className="text-xs text-slate-500">
+                  Mendukung format ekspor Dompet Aksara, UTF-8 BOM, teks bertanda kutip, serta pemisah koma (,) atau titik koma (;).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsImportCsvModalOpen(false)}
+                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Area Unggah File & Unduh Template */}
+            <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-5 text-center space-y-3">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+                <Upload className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-800">
+                  {csvFileName ? `File dipilih: ${csvFileName}` : 'Pilih file .csv dari perangkat Anda'}
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Format tanggal: YYYY-MM-DD atau DD/MM/YYYY
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer transition">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{csvFileName ? 'Ganti File CSV' : 'Pilih File CSV'}</span>
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    onChange={handleCsvFileChange}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={handleDownloadCsvTemplate}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Unduh Template CSV</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Pengaturan Mode & Strategi Impor */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700">Mode Impor</label>
+                <select
+                  value={csvImportMode}
+                  onChange={(e) => setCsvImportMode(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="auto">Otomatis (Format Ekspor Dompet Aksara)</option>
+                  <option value="expenses">Catatan Pengeluaran (Semua Baris)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-semibold text-slate-700">Strategi Impor</label>
+                <select
+                  value={csvImportStrategy}
+                  onChange={(e) => setCsvImportStrategy(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                >
+                  <option value="merge">Gabungkan dengan data saat ini</option>
+                  <option value="replace">Ganti data yang ada</option>
+                </select>
+              </div>
+            </div>
+
+            {csvImportMode === 'auto' && csvParsedData.accountSummaries.length > 0 && (
+              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 bg-emerald-50/70 border border-emerald-200/80 px-3.5 py-2.5 rounded-xl cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={csvIncludeAccounts}
+                  onChange={(e) => setCsvIncludeAccounts(e.target.checked)}
+                  className="rounded border-slate-300 text-emerald-600"
+                />
+                <span>
+                  Perbarui / buat <strong>{csvParsedData.accountSummaries.length} rekening &amp; saldo</strong> dari bagian Ringkasan Saldo
+                </span>
+              </label>
+            )}
+
+            {/* Pratinjau Data */}
+            {csvRawText && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-slate-800">
+                    Pratinjau Data (5 baris pertama)
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[11px]">
+                    {csvParsedData.previewRows.length} baris transaksi valid
+                    {csvImportMode === 'auto' && csvIncludeAccounts && csvParsedData.accountSummaries.length > 0
+                      ? ` • ${csvParsedData.accountSummaries.length} rekening`
+                      : ''}
+                  </span>
+                </div>
+
+                {csvParsedData.previewRows.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                    Tidak ditemukan baris transaksi yang valid. Pastikan kolom Tanggal dan Nominal terisi dengan benar.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table className="w-full text-left text-[11px]">
+                      <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                        <tr>
+                          <th className="px-3 py-2 font-bold">Tanggal</th>
+                          <th className="px-3 py-2 font-bold">Jenis</th>
+                          <th className="px-3 py-2 font-bold">Kategori</th>
+                          <th className="px-3 py-2 font-bold">Rekening</th>
+                          <th className="px-3 py-2 font-bold text-right">Nominal</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {csvParsedData.previewRows.slice(0, 5).map((row, idx) => (
+                          <tr key={idx} className="bg-white">
+                            <td className="px-3 py-2 whitespace-nowrap text-slate-700">
+                              {formatDateID(row.date)}
+                            </td>
+                            <td className="px-3 py-2 whitespace-nowrap">
+                              <span
+                                className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
+                                  row.kind === 'Transfer'
+                                    ? 'bg-blue-100 text-blue-700'
+                                    : 'bg-rose-100 text-rose-700'
+                                }`}
+                              >
+                                {row.kind}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 text-slate-800 font-semibold truncate max-w-[140px]">
+                              {row.category}
+                            </td>
+                            <td className="px-3 py-2 text-slate-600 truncate max-w-[130px]">
+                              {row.kind === 'Transfer'
+                                ? `${row.accountName || '-'} → ${row.toAccountName || '-'}`
+                                : row.accountName || '-'}
+                            </td>
+                            <td className="px-3 py-2 text-right font-bold text-slate-900 whitespace-nowrap">
+                              {formatIDR(row.amount)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setIsImportCsvModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={csvParsedData.totalValid === 0}
+                onClick={handleExecuteCsvImport}
+                className={`px-5 py-2.5 rounded-xl text-xs font-bold shadow-sm transition ${
+                  csvParsedData.totalValid > 0
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                }`}
+              >
+                Impor Sekarang
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* DIALOG KONFIRMASI KUSTOM */}
-      {/* ==================================================== */}
       {confirmDialog.isOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
