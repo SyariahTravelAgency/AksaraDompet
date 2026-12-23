@@ -2659,14 +2659,6 @@ export default function App() {
                       <ArrowLeftRight className="w-4 h-4" />
                       <span>Transfer</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={openAddAccountModal}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold transition"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Rekening</span>
-                    </button>
                   </div>
                 </div>
 
@@ -3898,115 +3890,6 @@ export default function App() {
                   onChange={(e) => setDebtForm((prev) => ({ ...prev, note: e.target.value }))}
                   placeholder="Catatan tambahan"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Lembaga / Pemberi Pinjaman
-                  </label>
-                  <input
-                    type="text"
-                    value={debtForm.lender}
-                    onChange={(e) => setDebtForm((prev) => ({ ...prev, lender: e.target.value }))}
-                    placeholder="Contoh: Bank BCA, Kredivo"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Tenor (Jumlah Bulan)
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="120"
-                    required
-                    value={debtForm.tenorMonths}
-                    onChange={(e) => setDebtForm((prev) => ({ ...prev, tenorMonths: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Nilai Cicilan Perbulan (IDR)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    required
-                    value={debtForm.monthlyInstallmentFormatted}
-                    onChange={(e) =>
-                      setDebtForm((prev) => ({
-                        ...prev,
-                        monthlyInstallmentFormatted: formatThousandInput(e.target.value),
-                      }))
-                    }
-                    placeholder="0"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Sudah Dibayar (IDR)
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={debtForm.paidAmountFormatted}
-                    onChange={(e) =>
-                      setDebtForm((prev) => ({
-                        ...prev,
-                        paidAmountFormatted: formatThousandInput(e.target.value),
-                      }))
-                    }
-                    placeholder="0"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Tanggal Transaksi
-                  </label>
-                  <input
-                    type="date"
-                    value={debtForm.transactionDate}
-                    onChange={(e) =>
-                      setDebtForm((prev) => ({ ...prev, transactionDate: e.target.value }))
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Tanggal Jatuh Tempo
-                  </label>
-                  <input
-                    type="date"
-                    value={debtForm.dueDate}
-                    onChange={(e) => setDebtForm((prev) => ({ ...prev, dueDate: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  Catatan (Opsional)
-                </label>
-                <input
-                  type="text"
-                  value={debtForm.note}
-                  onChange={(e) => setDebtForm((prev) => ({ ...prev, note: e.target.value }))}
-                  placeholder="Catatan tambahan"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
 
