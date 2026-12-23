@@ -122,22 +122,67 @@ const RefreshCw = makeSvgIcon([
   'M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16',
   'M8 16H3v5',
 ]);
-const UsersIcon = makeSvgIcon([
-  'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
-  'M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
-  'M22 21v-2a4 4 0 0 0-3-3.87',
-  'M16 3.13a4 4 0 0 1 0 7.75',
-]);
-const LockIcon = makeSvgIcon([
-  'M19 11H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2Z',
-  'M7 11V7a5 5 0 0 1 10 0v4',
-]);
-const UserPlusIcon = makeSvgIcon([
-  'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2',
-  'M8.5 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
-  'M20 8v6',
-  'M23 11h-6',
-]);
+
+// Logo kustom Dompet Aksara (monogram dompet biru tua & emas)
+const DompetAksaraLogo = ({ className = 'w-10 h-10' }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 120 120"
+    className={className}
+    role="img"
+    aria-label="Logo Dompet Aksara"
+  >
+    <defs>
+      <linearGradient id="daCardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#0f172a" />
+        <stop offset="100%" stopColor="#1e3a8a" />
+      </linearGradient>
+    </defs>
+    <rect x="4" y="4" width="112" height="112" rx="28" fill="url(#daCardGrad)" />
+    {/* Lembaran uang / aksara di atas dompet */}
+    <path
+      d="M28 40 L84 18 L84 31 L42 46 Z"
+      fill="#eab308"
+      opacity="0.95"
+    />
+    <path
+      d="M36 47 L92 27 L92 38 L52 51 Z"
+      fill="#f59e0b"
+      opacity="0.85"
+    />
+    {/* Badan dompet + monogram D */}
+    <path
+      d="M24 52 C24 46.5 28.5 42 34 42 L88 42 C93.5 42 98 46.5 98 52 L98 88 C98 93.5 93.5 98 88 98 L34 98 C28.5 98 24 93.5 24 88 Z"
+      fill="none"
+      stroke="#e2e8f0"
+      strokeWidth="4.5"
+      strokeLinejoin="round"
+    />
+    {/* Huruf D bergaya aksara di sisi kiri */}
+    <path
+      d="M38 55 L56 55 C67 55 74 62 74 70 C74 78 67 85 56 85 L38 85 Z"
+      fill="none"
+      stroke="#fbbf24"
+      strokeWidth="4.5"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M47 63 L55 63 C60 63 63 66 63 70 C63 74 60 77 55 77 L47 77 Z"
+      fill="none"
+      stroke="#93c5fd"
+      strokeWidth="3"
+      strokeLinejoin="round"
+    />
+    {/* Kancing / flap dompet di sisi kanan */}
+    <path
+      d="M98 61 L82 61 C77.5 61 74 64.5 74 69 L74 71 C74 75.5 77.5 79 82 79 L98 79"
+      fill="none"
+      stroke="#e2e8f0"
+      strokeWidth="4"
+    />
+    <circle cx="83" cy="70" r="4.5" fill="#fbbf24" />
+  </svg>
+);
 
 // ==========================================
 // KONSTANTA & DATA AWAL REALISTIS
@@ -148,29 +193,11 @@ const STORAGE_KEY_TRANSACTIONS = 'dompetku_transactions_v1';
 const STORAGE_KEY_BALANCE_UPDATES = 'dompetku_balance_updates_v1';
 const STORAGE_KEY_DEBTS = 'dompetku_debts_v1';
 const STORAGE_KEY_EXPENSES = 'dompetku_expenses_v1';
-const STORAGE_KEY_PROFILES = 'dompet_aksara_profiles_v1';
 const DRIVE_CONFIG_KEY = 'dompet_aksara_drive_config_v1';
 const DRIVE_FOLDER_ID = '1gDNpdlFa2wa43aH_cPGp5Pc06rdhQHAW';
 const DRIVE_DB_FILENAME = 'dompet_aksara_database.json';
 const DEFAULT_DRIVE_SCRIPT_URL =
   'https://script.google.com/macros/s/AKfycbwKxPmwegBwReJJwLHnOrXHyfd4vdbrR7TQgkxZApcgxXV7WX1qI7WjPdMzwWCaOv5b1w/exec';
-
-const PROFILE_AVATAR_COLORS = [
-  'from-emerald-500 to-teal-700',
-  'from-blue-600 to-indigo-700',
-  'from-amber-500 to-orange-600',
-  'from-rose-500 to-pink-700',
-  'from-purple-600 to-fuchsia-700',
-];
-
-const DEFAULT_PROFILES = [
-  {
-    id: 'prof_default',
-    name: 'Chairuman & Putri',
-    pin: '1234',
-    avatarColor: 'from-emerald-500 to-teal-700',
-  },
-];
 
 const APPS_SCRIPT_CODE = [
   "const FOLDER_ID = '" + DRIVE_FOLDER_ID + "';",
@@ -566,24 +593,6 @@ export default function App() {
   const [expenses, setExpenses] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // State Profil & PIN
-  const [profiles, setProfiles] = useState(DEFAULT_PROFILES);
-  const [activeProfileId, setActiveProfileId] = useState(DEFAULT_PROFILES[0].id);
-  const [pendingProfileId, setPendingProfileId] = useState('');
-  const [isLocked, setIsLocked] = useState(true);
-  const [pinInput, setPinInput] = useState('');
-  const [pinError, setPinError] = useState('');
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [editingProfileId, setEditingProfileId] = useState(null);
-  const [profileForm, setProfileForm] = useState({
-    name: '',
-    pin: '',
-    confirmPin: '',
-    avatarColor: PROFILE_AVATAR_COLORS[0],
-    copyCurrentData: false,
-  });
-
   // State Sinkronisasi Google Drive
   const [isDriveModalOpen, setIsDriveModalOpen] = useState(false);
   const [driveSyncState, setDriveSyncState] = useState('local');
@@ -722,17 +731,6 @@ export default function App() {
   const [csvFileName, setCsvFileName] = useState('');
   const [csvRawText, setCsvRawText] = useState('');
 
-  // Profil aktif & profil yang sedang dipilih di layar kunci
-  const activeProfile = useMemo(
-    () => profiles.find((p) => p.id === activeProfileId) || profiles[0] || DEFAULT_PROFILES[0],
-    [profiles, activeProfileId]
-  );
-
-  const pendingProfile = useMemo(
-    () => (pendingProfileId ? profiles.find((p) => p.id === pendingProfileId) || null : null),
-    [profiles, pendingProfileId]
-  );
-
   // Notifikasi Toast
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -741,147 +739,9 @@ export default function App() {
     }, 3200);
   };
 
-  // ==========================================
-  // HANDLER PROFIL & PIN
-  // ==========================================
-
-  const openAddProfileModal = () => {
-    setEditingProfileId(null);
-    setProfileForm({
-      name: '',
-      pin: '',
-      confirmPin: '',
-      avatarColor: PROFILE_AVATAR_COLORS[profiles.length % PROFILE_AVATAR_COLORS.length],
-      copyCurrentData: false,
-    });
-    setIsProfileModalOpen(true);
-  };
-
-  const openEditProfileModal = (prof) => {
-    setEditingProfileId(prof.id);
-    setProfileForm({
-      name: prof.name || '',
-      pin: prof.pin || '',
-      confirmPin: prof.pin || '',
-      avatarColor: prof.avatarColor || PROFILE_AVATAR_COLORS[0],
-      copyCurrentData: false,
-    });
-    setIsProfileModalOpen(true);
-  };
-
-  const handleSaveProfile = (e) => {
-    e.preventDefault();
-    const cleanName = profileForm.name.trim();
-    const cleanPin = profileForm.pin.replace(/\D/g, '');
-    const cleanConfirm = profileForm.confirmPin.replace(/\D/g, '');
-
-    if (!cleanName) {
-      showToast('Nama profil wajib diisi.', 'error');
-      return;
-    }
-    if (cleanPin.length < 4 || cleanPin.length > 6) {
-      showToast('PIN harus terdiri dari 4 hingga 6 digit angka.', 'error');
-      return;
-    }
-    if (cleanPin !== cleanConfirm) {
-      showToast('Konfirmasi PIN tidak cocok.', 'error');
-      return;
-    }
-
-    if (editingProfileId) {
-      setProfiles((prev) =>
-        prev.map((p) =>
-          p.id === editingProfileId
-            ? { ...p, name: cleanName, pin: cleanPin, avatarColor: profileForm.avatarColor }
-            : p
-        )
-      );
-      setIsProfileModalOpen(false);
-      showToast(`Profil "${cleanName}" berhasil diperbarui.`);
-      return;
-    }
-
-    const newProfile = {
-      id: 'prof_' + Date.now(),
-      name: cleanName,
-      pin: cleanPin,
-      avatarColor: profileForm.avatarColor,
-    };
-    setProfiles((prev) => [...prev, newProfile]);
-    setPendingProfileId(newProfile.id);
-    if (!isLocked) {
-      setActiveProfileId(newProfile.id);
-    }
-    setIsProfileModalOpen(false);
-    showToast(`Profil "${cleanName}" berhasil dibuat.`);
-  };
-
-  const handleDeleteProfile = (prof) => {
-    if (profiles.length <= 1) {
-      showToast('Minimal harus ada 1 profil aktif.', 'error');
-      return;
-    }
-    setConfirmDialog({
-      isOpen: true,
-      title: `Hapus Profil "${prof.name}"?`,
-      message: 'Profil ini akan dihapus dari daftar pilihan profil.',
-      confirmLabel: 'Hapus Profil',
-      danger: true,
-      onConfirm: () => {
-        const remaining = profiles.filter((p) => p.id !== prof.id);
-        setProfiles(remaining);
-        if (activeProfileId === prof.id && remaining[0]) {
-          setActiveProfileId(remaining[0].id);
-        }
-        if (pendingProfileId === prof.id) {
-          setPendingProfileId('');
-        }
-        setConfirmDialog((c) => ({ ...c, isOpen: false }));
-        showToast(`Profil "${prof.name}" dihapus.`);
-      },
-    });
-  };
-
-  const handleLockApp = () => {
-    setPendingProfileId('');
-    setPinInput('');
-    setPinError('');
-    setIsLocked(true);
-  };
-
-  const handleUnlockWithPin = (e) => {
-    e.preventDefault();
-    if (!pendingProfile) {
-      setPinError('Silakan pilih profil terlebih dahulu.');
-      return;
-    }
-    if (!pinInput) {
-      setPinError('Masukkan PIN profil terlebih dahulu.');
-      return;
-    }
-    if (pinInput === String(pendingProfile.pin || '1234')) {
-      setActiveProfileId(pendingProfile.id);
-      setIsLocked(false);
-      setPinInput('');
-      setPinError('');
-      showToast(`Selamat datang kembali, ${pendingProfile.name}!`);
-    } else {
-      setPinError('PIN salah. Silakan coba lagi (default: 1234).');
-    }
-  };
-
   // Load dari LocalStorage saat pertama kali dijalankan
   useEffect(() => {
     try {
-      const savedProfiles = localStorage.getItem(STORAGE_KEY_PROFILES);
-      if (savedProfiles) {
-        const parsedProfiles = JSON.parse(savedProfiles);
-        if (Array.isArray(parsedProfiles) && parsedProfiles.length > 0) {
-          setProfiles(parsedProfiles);
-          setActiveProfileId(parsedProfiles[0].id);
-        }
-      }
-
       const savedAccounts = localStorage.getItem(STORAGE_KEY_ACCOUNTS);
       const savedTransactions = localStorage.getItem(STORAGE_KEY_TRANSACTIONS);
       const savedUpdates = localStorage.getItem(STORAGE_KEY_BALANCE_UPDATES);
@@ -929,7 +789,6 @@ export default function App() {
   useEffect(() => {
     if (!isLoaded) return;
     try {
-      localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(profiles));
       localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(accounts));
       localStorage.setItem(STORAGE_KEY_TRANSACTIONS, JSON.stringify(transactions));
       localStorage.setItem(STORAGE_KEY_BALANCE_UPDATES, JSON.stringify(balanceUpdates));
@@ -938,7 +797,7 @@ export default function App() {
     } catch (err) {
       console.error('Gagal menyimpan ke localStorage:', err);
     }
-  }, [profiles, accounts, transactions, balanceUpdates, debts, expenses, isLoaded]);
+  }, [accounts, transactions, balanceUpdates, debts, expenses, isLoaded]);
 
   // ==========================================
   // GOOGLE DRIVE AUTO-SYNC
@@ -2552,21 +2411,40 @@ export default function App() {
   }, [filteredDebts, selectedYear]);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans pb-24 md:pb-12">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#050811] text-slate-100 font-sans pb-24 md:pb-12 selection:bg-cyan-500/30 selection:text-cyan-200">
+      {/* BACKGROUND TECH: CYBER GRID + RADIAL NEON GLOW */}
+      <div className="pointer-events-none fixed inset-0 z-0" aria-hidden="true">
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at 15% 10%, rgba(34, 211, 238, 0.16), transparent 40%), radial-gradient(circle at 86% 16%, rgba(16, 185, 129, 0.14), transparent 42%), radial-gradient(circle at 50% 95%, rgba(99, 102, 241, 0.14), transparent 52%), linear-gradient(180deg, #050811 0%, #090f1d 55%, #060a14 100%)',
+          }}
+        />
+        <div
+          className="absolute inset-0 opacity-[0.14]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(34, 211, 238, 0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(34, 211, 238, 0.22) 1px, transparent 1px)',
+            backgroundSize: '28px 28px',
+          }}
+        />
+      </div>
+
       {/* NOTIFIKASI TOAST */}
       {toast && (
         <div className="fixed top-4 right-4 z-50 max-w-sm">
           <div
-            className={`flex items-center gap-3 px-4 py-3 rounded-2xl shadow-lg border ${
+            className={`flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl backdrop-blur-xl border ${
               toast.type === 'error'
-                ? 'bg-rose-600 text-white border-rose-700'
-                : 'bg-slate-900 text-white border-slate-700'
+                ? 'bg-rose-950/90 text-rose-100 border-rose-500/50'
+                : 'bg-slate-900/90 text-cyan-50 border-cyan-400/40'
             }`}
           >
             {toast.type === 'error' ? (
-              <AlertCircle className="w-5 h-5 shrink-0 text-rose-200" />
+              <AlertCircle className="w-5 h-5 shrink-0 text-rose-400" />
             ) : (
-              <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
+              <CheckCircle2 className="w-5 h-5 shrink-0 text-cyan-400" />
             )}
             <p className="text-sm font-medium">{toast.message}</p>
           </div>
@@ -2574,125 +2452,49 @@ export default function App() {
       )}
 
       {/* HEADER ATAS */}
-      <header className="bg-white/90 backdrop-blur-md border-b border-slate-200/90 sticky top-0 z-30">
+      <header className="relative bg-[#090f1d]/85 backdrop-blur-xl border-b border-cyan-500/20 sticky top-0 z-30 shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-600 to-slate-900 flex items-center justify-center text-white shadow-sm shrink-0">
-              <Wallet className="w-5 h-5" />
-            </div>
+            <DompetAksaraLogo className="w-10 h-10 rounded-2xl shadow-[0_0_18px_rgba(34,211,238,0.22)] ring-1 ring-cyan-400/40 shrink-0" />
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight leading-tight truncate">
-                Dompet Aksara
-              </h1>
-              <p className="text-[11px] text-slate-500 hidden sm:block truncate">
-                Catatan Keuangan Chairuman dan Putri
+              <div className="flex items-center gap-2">
+                <h1 className="text-base sm:text-lg font-extrabold text-white tracking-tight leading-tight truncate">
+                  Dompet Aksara
+                </h1>
+                <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-mono font-bold uppercase tracking-widest bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+                  SYS.v1
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 hidden sm:block truncate font-mono">
+                Chairuman &amp; Putri // Ledger Node
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Menu Profil & PIN */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsNavMenuOpen(false);
-                  setIsProfileMenuOpen((prev) => !prev);
-                }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
-                title="Menu Profil & PIN"
-                aria-expanded={isProfileMenuOpen}
-              >
-                <UsersIcon className="w-4 h-4" />
-                <span className="max-w-[90px] sm:max-w-[140px] truncate">
-                  {activeProfile?.name || 'Profil'}
-                </span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
-                    isProfileMenuOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </button>
-
-              {isProfileMenuOpen && (
-                <>
-                  <div
-                    className="fixed inset-0 z-30"
-                    onClick={() => setIsProfileMenuOpen(false)}
-                    aria-hidden="true"
-                  />
-                  <div
-                    role="menu"
-                    className="absolute right-0 mt-2 w-52 rounded-2xl bg-white border border-slate-200 shadow-xl py-1.5 z-40"
-                  >
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setIsProfileMenuOpen(false);
-                        if (activeProfile) openEditProfileModal(activeProfile);
-                      }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
-                    >
-                      <Edit3 className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Ganti Nama</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setIsProfileMenuOpen(false);
-                        if (activeProfile) openEditProfileModal(activeProfile);
-                      }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
-                    >
-                      <LockIcon className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Ganti PIN</span>
-                    </button>
-                    <div className="my-1 border-t border-slate-100" />
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setIsProfileMenuOpen(false);
-                        handleLockApp();
-                      }}
-                      className="w-full px-3.5 py-2.5 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2"
-                    >
-                      <UsersIcon className="w-3.5 h-3.5" />
-                      <span>Kunci Layar / Ganti Profil</span>
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-
             {/* Navigasi Extend (1 Tombol Dropdown untuk Saldo, Hutang/Cicilan, Catatan Pengeluaran) */}
             <div className="relative">
               <button
                 type="button"
-                onClick={() => {
-                  setIsProfileMenuOpen(false);
-                  setIsNavMenuOpen((prev) => !prev);
-                }}
+                onClick={() => setIsNavMenuOpen((prev) => !prev)}
                 aria-expanded={isNavMenuOpen}
                 aria-haspopup="menu"
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-cyan-400/35 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100 text-xs font-bold shadow-[0_0_14px_rgba(34,211,238,0.12)] transition"
               >
                 {(() => {
                   const ActiveIcon = activeNavItem.icon;
-                  return <ActiveIcon className="w-4 h-4 text-emerald-300 shrink-0" />;
+                  return <ActiveIcon className="w-4 h-4 text-cyan-300 shrink-0" />;
                 })()}
                 <span className="max-w-[110px] sm:max-w-[160px] truncate">
                   {activeNavItem.label}
                 </span>
                 {activeNavItem.badge && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white/15 text-white">
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-cyan-400/20 text-cyan-200 border border-cyan-300/30">
                     {activeNavItem.badge}
                   </span>
                 )}
                 <ChevronDown
-                  className={`w-3.5 h-3.5 text-slate-300 transition-transform ${
+                  className={`w-3.5 h-3.5 text-cyan-300 transition-transform ${
                     isNavMenuOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -2708,7 +2510,7 @@ export default function App() {
                   <div
                     role="menu"
                     aria-label="Pilih menu navigasi"
-                    className="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-slate-200 shadow-xl p-1.5 z-40 space-y-1"
+                    className="absolute right-0 mt-2 w-64 rounded-2xl bg-[#0c1426]/95 backdrop-blur-xl border border-cyan-500/30 shadow-2xl p-1.5 z-40 space-y-1"
                   >
                     {navMenuItems.map((item) => {
                       const ItemIcon = item.icon;
@@ -2730,35 +2532,33 @@ export default function App() {
                           }}
                           className={`w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between gap-2.5 transition ${
                             isActive
-                              ? 'bg-slate-900 text-white shadow-2xs'
-                              : 'text-slate-700 hover:bg-slate-50'
+                              ? 'bg-cyan-500/20 text-white border border-cyan-400/40'
+                              : 'text-slate-300 hover:bg-white/5 border border-transparent'
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span
                               className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                                 isActive
-                                  ? 'bg-white/15 text-emerald-300'
-                                  : 'bg-slate-100 text-slate-600'
+                                  ? 'bg-cyan-400/20 text-cyan-300'
+                                  : 'bg-slate-800/80 text-slate-400'
                               }`}
                             >
                               <ItemIcon className="w-4 h-4" />
                             </span>
                             <div className="min-w-0">
                               <p className="text-xs font-bold truncate">{item.label}</p>
-                              <p
-                                className={`text-[10px] truncate ${
-                                  isActive ? 'text-slate-300' : 'text-slate-400'
-                                }`}
-                              >
+                              <p className="text-[10px] truncate text-slate-400">
                                 {item.desc}
                               </p>
                             </div>
                           </div>
                           {dynamicBadge && (
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                                isActive ? 'bg-white/20 text-white' : item.badgeClass
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold shrink-0 ${
+                                isActive
+                                  ? 'bg-cyan-400/25 text-cyan-200'
+                                  : 'bg-slate-800 text-slate-300'
                               }`}
                             >
                               {dynamicBadge}
@@ -2775,10 +2575,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => setHideBalance((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700/80 bg-slate-900/80 hover:border-cyan-400/40 text-slate-200 text-xs font-semibold transition"
               title={hideBalance ? 'Tampilkan Saldo' : 'Sembunyikan Saldo'}
             >
-              {hideBalance ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+              {hideBalance ? <Eye className="w-4 h-4 text-cyan-300" /> : <EyeOff className="w-4 h-4 text-slate-400" />}
               <span className="hidden lg:inline">{hideBalance ? 'Tampilkan' : 'Sembunyikan'}</span>
             </button>
 
@@ -2788,18 +2588,18 @@ export default function App() {
                 setDriveScriptInput(driveConfig.scriptUrl || DEFAULT_DRIVE_SCRIPT_URL);
                 setIsDriveModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 text-slate-700 text-xs font-semibold transition"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700/80 bg-slate-900/80 hover:border-emerald-400/40 text-slate-200 text-xs font-semibold transition"
               title="Pengaturan Google Drive"
             >
               <span
                 className={`w-2.5 h-2.5 rounded-full ${
                   driveSyncState === 'syncing'
-                    ? 'bg-amber-500 animate-pulse'
+                    ? 'bg-amber-400 animate-pulse'
                     : driveSyncState === 'connected'
-                    ? 'bg-emerald-500'
+                    ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]'
                     : driveSyncState === 'error'
                     ? 'bg-rose-500'
-                    : 'bg-slate-400'
+                    : 'bg-slate-500'
                 }`}
               />
               <span className="hidden lg:inline">
@@ -2816,17 +2616,17 @@ export default function App() {
             <button
               type="button"
               onClick={openImportCsvModal}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 text-slate-700 text-xs font-semibold transition"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700/80 bg-slate-900/80 hover:border-cyan-400/40 text-slate-200 text-xs font-semibold transition"
               title="Impor CSV"
             >
-              <Upload className="w-4 h-4 text-emerald-600" />
+              <Upload className="w-4 h-4 text-cyan-400" />
               <span className="hidden lg:inline">Impor CSV</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-xs transition"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 text-xs font-extrabold shadow-[0_0_16px_rgba(34,211,238,0.25)] transition"
               title="Ekspor CSV"
             >
               <Download className="w-4 h-4" />
@@ -2836,17 +2636,17 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         {activeTab === 'accounts' && (
           <section className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-900 text-white rounded-3xl p-6 shadow-sm flex flex-col justify-between gap-5 ring-1 ring-slate-900/5">
+              <div className="lg:col-span-5 bg-[#0c1426]/85 backdrop-blur-xl text-white rounded-3xl p-6 border border-cyan-500/25 shadow-[0_0_30px_rgba(8,145,178,0.12)] flex flex-col justify-between gap-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-400/15 text-emerald-200 border border-emerald-300/20">
-                      Ringkasan Aset
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+                      TOTAL_BALANCE
                     </span>
-                    <p className="text-3xl sm:text-[34px] font-extrabold tracking-tight mt-2">
+                    <p className="text-3xl sm:text-[34px] font-extrabold tracking-tight mt-2 text-white font-mono">
                       {formatIDR(balanceSummary.totalAll, hideBalance)}
                     </p>
                   </div>
@@ -2854,7 +2654,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={openAddTransactionModal}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold shadow-xs transition"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold shadow-xs transition"
                     >
                       <ArrowLeftRight className="w-4 h-4" />
                       <span>Transfer</span>
@@ -2862,7 +2662,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={openAddAccountModal}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold transition"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Rekening</span>
@@ -2870,53 +2670,53 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5 pt-4 border-t border-white/10 text-xs">
-                  <div className="rounded-2xl bg-white/5 px-3 py-2.5">
-                    <p className="text-[11px] text-slate-300">Bank</p>
-                    <p className="font-bold mt-0.5 truncate">{formatIDR(balanceSummary.totalBank, hideBalance)}</p>
+                <div className="grid grid-cols-3 gap-2.5 pt-4 border-t border-cyan-500/15 text-xs">
+                  <div className="rounded-2xl bg-slate-900/90 border border-slate-800 px-3 py-2.5">
+                    <p className="text-[11px] font-mono text-cyan-300/80">BANK</p>
+                    <p className="font-bold mt-0.5 truncate font-mono">{formatIDR(balanceSummary.totalBank, hideBalance)}</p>
                   </div>
-                  <div className="rounded-2xl bg-white/5 px-3 py-2.5">
-                    <p className="text-[11px] text-slate-300">E-Wallet</p>
-                    <p className="font-bold mt-0.5 truncate">{formatIDR(balanceSummary.totalEwallet, hideBalance)}</p>
+                  <div className="rounded-2xl bg-slate-900/90 border border-slate-800 px-3 py-2.5">
+                    <p className="text-[11px] font-mono text-emerald-300/80">E-WALLET</p>
+                    <p className="font-bold mt-0.5 truncate font-mono">{formatIDR(balanceSummary.totalEwallet, hideBalance)}</p>
                   </div>
-                  <div className="rounded-2xl bg-white/5 px-3 py-2.5">
-                    <p className="text-[11px] text-slate-300">Tunai</p>
-                    <p className="font-bold mt-0.5 truncate">{formatIDR(balanceSummary.totalCash, hideBalance)}</p>
+                  <div className="rounded-2xl bg-slate-900/90 border border-slate-800 px-3 py-2.5">
+                    <p className="text-[11px] font-mono text-amber-300/80">TUNAI</p>
+                    <p className="font-bold mt-0.5 truncate font-mono">{formatIDR(balanceSummary.totalCash, hideBalance)}</p>
                   </div>
                 </div>
               </div>
 
-              <div className="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200/90 shadow-2xs flex flex-col justify-between gap-4">
+              <div className="lg:col-span-7 bg-[#0c1426]/85 backdrop-blur-xl rounded-3xl p-6 border border-slate-800/90 shadow-xl flex flex-col justify-between gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100">
+                    <div className="w-9 h-9 rounded-2xl bg-cyan-500/15 text-cyan-300 flex items-center justify-center border border-cyan-400/30">
                       <BarChart3 className="w-4 h-4" />
                     </div>
                     <div>
-                      <h2 className="text-sm font-bold text-slate-900">
-                        Grafik Total Saldo Keseluruhan
+                      <h2 className="text-sm font-bold text-white">
+                        Telemetry Saldo Keseluruhan
                       </h2>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-400">
                         Rekap saldo setiap bulan selama tahun {selectedYear} (Jan – Des)
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-2xl border border-slate-200/80">
+                  <div className="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-2xl border border-slate-800">
                     <button
                       type="button"
                       onClick={handlePrevMonth}
-                      className="p-1.5 rounded-xl hover:bg-white text-slate-700 transition"
+                      className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-300 transition"
                       aria-label="Bulan sebelumnya"
                     >
                       <ChevronLeft className="w-4 h-4" />
                     </button>
-                    <span className="text-xs font-bold text-slate-700 min-w-[112px] text-center">
+                    <span className="text-xs font-mono font-bold text-cyan-200 min-w-[112px] text-center">
                       {MONTH_NAMES_ID[selectedMonth]} {selectedYear}
                     </span>
                     <button
                       type="button"
                       onClick={handleNextMonth}
-                      className="p-1.5 rounded-xl hover:bg-white text-slate-700 transition"
+                      className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-300 transition"
                       aria-label="Bulan berikutnya"
                     >
                       <ChevronRight className="w-4 h-4" />
@@ -2925,7 +2725,7 @@ export default function App() {
                 </div>
 
                 {yearlyBalanceLineChartData.points.some((p) => p.totalBalance > 0 || p.hasData) ? (
-                  <div className="w-full overflow-x-auto rounded-2xl bg-slate-50/70 border border-slate-100 p-2">
+                  <div className="w-full overflow-x-auto rounded-2xl bg-[#070d19] border border-cyan-500/20 p-2">
                     <svg
                       viewBox="0 0 640 155"
                       className="w-full h-36"
@@ -2955,14 +2755,14 @@ export default function App() {
                               y1="118"
                               x2="616"
                               y2="118"
-                              stroke="#e2e8f0"
+                              stroke="#1e293b"
                               strokeDasharray="4 4"
                             />
-                            <path d={areaPath} fill="rgba(16, 185, 129, 0.14)" />
+                            <path d={areaPath} fill="rgba(34, 211, 238, 0.14)" />
                             <path
                               d={linePath}
                               fill="none"
-                              stroke="#059669"
+                              stroke="#22d3ee"
                               strokeWidth="3"
                               strokeLinecap="round"
                               strokeLinejoin="round"
@@ -2980,8 +2780,8 @@ export default function App() {
                                     cx={c.x}
                                     cy={c.y}
                                     r={isSelected ? '6' : '4.5'}
-                                    fill={c.hasData ? (isUp ? '#10b981' : '#f43f5e') : '#059669'}
-                                    stroke="#ffffff"
+                                    fill={c.hasData ? (isUp ? '#34d399' : '#fb7185') : '#22d3ee'}
+                                    stroke="#070d19"
                                     strokeWidth="2"
                                   >
                                     <title>
@@ -3001,7 +2801,7 @@ export default function App() {
                                     textAnchor="middle"
                                     fontSize="11"
                                     fontWeight={isSelected ? '700' : '500'}
-                                    fill={isSelected ? '#0f172a' : '#64748b'}
+                                    fill={isSelected ? '#67e8f9' : '#94a3b8'}
                                   >
                                     {c.label}
                                   </text>
@@ -3014,19 +2814,19 @@ export default function App() {
                     </svg>
                   </div>
                 ) : (
-                  <div className="h-36 rounded-2xl bg-slate-50 border border-dashed border-slate-200 flex items-center justify-center text-xs text-slate-500">
+                  <div className="h-36 rounded-2xl bg-slate-900/70 border border-dashed border-slate-700 flex items-center justify-center text-xs text-slate-400">
                     Belum ada data update saldo untuk digambarkan pada grafik garis.
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 pt-2 border-t border-slate-100">
-                  <span className="inline-flex items-center gap-1.5 text-slate-500">
-                    <Calendar className="w-3.5 h-3.5" />
-                    12 bulan ({selectedYear}) • klik titik bulan untuk memilih
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-2 border-t border-slate-800">
+                  <span className="inline-flex items-center gap-1.5 font-mono">
+                    <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+                    12M ({selectedYear}) • klik node bulan
                   </span>
-                  <span>
-                    Akumulasi selisih update:{' '}
-                    <strong className={balanceUpdateSummary.netDelta >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
+                  <span className="font-mono">
+                    Delta update:{' '}
+                    <strong className={balanceUpdateSummary.netDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
                       {balanceUpdateSummary.netDelta >= 0 ? '+' : ''}
                       {formatIDR(balanceUpdateSummary.netDelta, hideBalance)}
                     </strong>
@@ -3036,11 +2836,11 @@ export default function App() {
             </div>
 
             {/* Daftar Rekening & Dompet */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-2xs space-y-5">
+            <div className="bg-[#0c1426]/85 backdrop-blur-xl rounded-3xl p-6 border border-slate-800/90 shadow-xl space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">Rekening & Dompet</h2>
-                  <p className="text-xs text-slate-500">
+                  <h2 className="text-base font-bold text-white">Rekening &amp; Dompet</h2>
+                  <p className="text-xs text-slate-400">
                     Klik Update Saldo untuk menyesuaikan saldo langsung atau buka Riwayat Update.
                   </p>
                 </div>
@@ -3048,7 +2848,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={openAddAccountModal}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-extrabold shadow-xs transition"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Tambah Rekening</span>
@@ -3056,7 +2856,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleClearEmptyData}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-semibold transition"
                   >
                     <RotateCcw className="w-4 h-4" />
                     <span>Mulai dari Nol</span>
@@ -3065,12 +2865,12 @@ export default function App() {
               </div>
 
               {accountsWithBalance.length === 0 ? (
-                <div className="p-10 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center space-y-3">
-                  <p className="text-sm font-semibold text-slate-700">Belum ada rekening atau dompet.</p>
+                <div className="p-10 rounded-2xl bg-slate-900/70 border border-dashed border-slate-700 text-center space-y-3">
+                  <p className="text-sm font-semibold text-slate-300">Belum ada rekening atau dompet.</p>
                   <button
                     type="button"
                     onClick={openAddAccountModal}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Tambah Rekening Pertama</span>
@@ -3089,7 +2889,7 @@ export default function App() {
                     return (
                       <div
                         key={acc.id}
-                        className="rounded-2xl border border-slate-200/90 bg-white overflow-hidden shadow-2xs hover:shadow-sm transition"
+                        className="rounded-2xl border border-slate-800 bg-[#090f1d] overflow-hidden shadow-sm hover:border-cyan-500/40 transition"
                       >
                         <div className={`p-4 sm:p-5 bg-gradient-to-r ${colorMeta.gradient} text-white`}>
                           <div className="flex items-start justify-between gap-3">
@@ -3107,7 +2907,7 @@ export default function App() {
                               </div>
                               <div className="min-w-0">
                                 <h3 className="text-sm font-bold leading-tight truncate">{acc.name}</h3>
-                                <p className="text-[11px] text-white/85 truncate mt-0.5">
+                                <p className="text-[11px] text-white/85 truncate mt-0.5 font-mono">
                                   {typeMeta.label}
                                   {acc.accountNumber ? ` • ${acc.accountNumber}` : ''}
                                 </p>
@@ -3135,15 +2935,15 @@ export default function App() {
 
                           <div className="mt-5 flex items-end justify-between gap-2">
                             <div>
-                              <p className="text-[11px] text-white/80">Saldo Saat Ini</p>
-                              <p className="text-2xl font-extrabold tracking-tight">
+                              <p className="text-[11px] text-white/80 font-mono">SALDO_AKTIF</p>
+                              <p className="text-2xl font-extrabold tracking-tight font-mono">
                                 {formatIDR(acc.currentBalance, hideBalance)}
                               </p>
                             </div>
                             <button
                               type="button"
                               onClick={() => openUpdateBalanceModal(acc)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-bold shadow-xs hover:bg-slate-100 transition shrink-0"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/90 text-cyan-200 border border-white/20 text-xs font-bold shadow-xs hover:bg-slate-900 transition shrink-0"
                             >
                               <RefreshCw className="w-3.5 h-3.5" />
                               <span>Update Saldo</span>
@@ -3151,10 +2951,10 @@ export default function App() {
                           </div>
                         </div>
 
-                        <div className="px-4 py-3 bg-slate-50/90 flex items-center justify-between gap-2 text-xs">
-                          <span className="text-slate-600 truncate">
+                        <div className="px-4 py-3 bg-slate-900/80 flex items-center justify-between gap-2 text-xs">
+                          <span className="text-slate-400 truncate font-mono">
                             {latestUpdate
-                              ? `Update terakhir (${formatDateID(latestUpdate.date)}): ${formatIDR(
+                              ? `Last (${formatDateID(latestUpdate.date)}): ${formatIDR(
                                   Math.abs(Number(latestUpdate.delta) || 0),
                                   hideBalance
                                 )}`
@@ -3165,8 +2965,8 @@ export default function App() {
                             onClick={() => toggleAccountExpand(acc.id)}
                             className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg font-bold transition shrink-0 ${
                               isExpanded
-                                ? 'bg-slate-900 text-white'
-                                : 'text-slate-700 hover:bg-slate-200/70'
+                                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/30'
+                                : 'text-slate-300 hover:bg-slate-800'
                             }`}
                           >
                             <span>Riwayat Update</span>
@@ -3179,9 +2979,9 @@ export default function App() {
                         </div>
 
                         {isExpanded && (
-                          <div className="px-4 py-3 bg-white border-t border-slate-100 space-y-2 max-h-48 overflow-y-auto">
+                          <div className="px-4 py-3 bg-[#070d19] border-t border-slate-800 space-y-2 max-h-48 overflow-y-auto">
                             {updates.length === 0 ? (
-                              <p className="text-xs text-slate-400">Belum ada riwayat update.</p>
+                              <p className="text-xs text-slate-500">Belum ada riwayat update.</p>
                             ) : (
                               updates.map((upd) => {
                                 const rawDelta = Number(upd.delta) || 0;
@@ -3190,17 +2990,17 @@ export default function App() {
                                 return (
                                   <div
                                     key={upd.id}
-                                    className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-slate-50 last:border-b-0"
+                                    className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-slate-800/70 last:border-b-0"
                                   >
-                                    <span className="text-slate-600">{formatDateID(upd.date)}</span>
+                                    <span className="text-slate-400 font-mono">{formatDateID(upd.date)}</span>
                                     <div className="flex items-center gap-1.5">
                                       <span
-                                        className={`font-bold ${
+                                        className={`font-bold font-mono ${
                                           rawDelta === 0
-                                            ? 'text-slate-700'
+                                            ? 'text-slate-300'
                                             : isIncrease
-                                            ? 'text-emerald-600'
-                                            : 'text-rose-600'
+                                            ? 'text-emerald-400'
+                                            : 'text-rose-400'
                                         }`}
                                       >
                                         {sign}
@@ -3209,7 +3009,7 @@ export default function App() {
                                       <button
                                         type="button"
                                         onClick={() => openEditBalanceUpdateModal(acc, upd)}
-                                        className="p-1 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                                        className="p-1 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
                                         title="Edit Riwayat Update"
                                       >
                                         <Edit3 className="w-3.5 h-3.5" />
@@ -3217,7 +3017,7 @@ export default function App() {
                                       <button
                                         type="button"
                                         onClick={() => handleDeleteBalanceUpdate(acc, upd)}
-                                        className="p-1 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                                        className="p-1 rounded-lg text-rose-400 hover:bg-rose-950/60 hover:text-rose-300"
                                         title="Hapus Riwayat Update"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
@@ -3959,271 +3759,6 @@ export default function App() {
           Pengeluaran
         </button>
       </nav>
-
-      {/* LAYAR KUNCI PIN & PILIH PROFIL */}
-      {isLocked && (
-        <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-6 my-8">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div
-                  className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${
-                    pendingProfile?.avatarColor || 'from-slate-700 to-slate-900'
-                  } text-white flex items-center justify-center font-extrabold text-lg shadow-sm`}
-                >
-                  {pendingProfile ? (
-                    (pendingProfile.name || 'P').slice(0, 1).toUpperCase()
-                  ) : (
-                    <LockIcon className="w-5 h-5" />
-                  )}
-                </div>
-                <div>
-                  <h2 className="text-base font-extrabold text-slate-900">
-                    {pendingProfile ? pendingProfile.name : 'Masuk Dompet Aksara'}
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    {pendingProfile
-                      ? 'Masukkan PIN profil untuk membuka aplikasi'
-                      : 'Wajib pilih profil & masukkan PIN'}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={openAddProfileModal}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
-              >
-                <UserPlusIcon className="w-4 h-4" />
-                <span>Profil Baru</span>
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                1. Pilih Profil (Wajib)
-              </p>
-              <div className="grid grid-cols-1 gap-2 max-h-40 overflow-y-auto pr-1">
-                {profiles.map((prof) => {
-                  const selected = prof.id === pendingProfile?.id;
-                  return (
-                    <div
-                      key={prof.id}
-                      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-2xl border transition ${
-                        selected
-                          ? 'bg-emerald-50/80 border-emerald-400 ring-1 ring-emerald-400'
-                          : 'bg-slate-50 border-slate-200/80 hover:bg-slate-100/80'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPendingProfileId(prof.id);
-                          setPinInput('');
-                          setPinError('');
-                        }}
-                        className="flex items-center gap-2.5 text-left flex-1 min-w-0"
-                      >
-                        <span
-                          className={`w-8 h-8 rounded-xl bg-gradient-to-br ${
-                            prof.avatarColor || 'from-emerald-500 to-teal-700'
-                          } text-white flex items-center justify-center text-xs font-extrabold shrink-0`}
-                        >
-                          {(prof.name || 'P').slice(0, 1).toUpperCase()}
-                        </span>
-                        <span className="text-xs font-bold text-slate-900 truncate">
-                          {prof.name}
-                        </span>
-                        {selected && (
-                          <span className="ml-auto text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                            Dipilih
-                          </span>
-                        )}
-                      </button>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => openEditProfileModal(prof)}
-                          className="p-1.5 rounded-lg text-slate-500 hover:bg-white"
-                          title="Edit Profil / PIN"
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        {profiles.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteProfile(prof)}
-                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50"
-                            title="Hapus Profil"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <form onSubmit={handleUnlockWithPin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  2. Masukkan PIN Profil (4–6 Digit)
-                </label>
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={6}
-                  disabled={!pendingProfile}
-                  value={pinInput}
-                  onChange={(e) => {
-                    setPinInput(e.target.value.replace(/\D/g, ''));
-                    setPinError('');
-                  }}
-                  placeholder={pendingProfile ? '••••' : 'Pilih profil dulu'}
-                  className={`w-full px-4 py-3 rounded-2xl border text-center font-extrabold focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
-                    pendingProfile
-                      ? 'border-slate-200 text-2xl tracking-[0.5em] text-slate-900 bg-white'
-                      : 'border-slate-200 text-sm tracking-normal text-slate-400 bg-slate-100 cursor-not-allowed'
-                  }`}
-                />
-                {pinError && (
-                  <p className="text-xs font-semibold text-rose-600 mt-1.5 text-center">
-                    {pinError}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                disabled={!pendingProfile || pinInput.length < 4}
-                className={`w-full py-3 rounded-2xl text-sm font-bold shadow-sm transition ${
-                  pendingProfile && pinInput.length >= 4
-                    ? 'bg-slate-900 hover:bg-slate-800 text-white'
-                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                }`}
-              >
-                Masuk ke Profil
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL TAMBAH / EDIT PROFIL & PIN */}
-      {isProfileModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5 my-8">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900">
-                {editingProfileId ? 'Edit Profil & PIN' : 'Buat Profil Baru'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsProfileModalOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  Nama Profil
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={profileForm.name}
-                  onChange={(e) => setProfileForm((prev) => ({ ...prev, name: e.target.value }))}
-                  placeholder="Contoh: Pribadi, Keluarga, Usaha"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    PIN (4–6 Digit)
-                  </label>
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={6}
-                    required
-                    value={profileForm.pin}
-                    onChange={(e) =>
-                      setProfileForm((prev) => ({
-                        ...prev,
-                        pin: e.target.value.replace(/\D/g, ''),
-                      }))
-                    }
-                    placeholder="1234"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Konfirmasi PIN
-                  </label>
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={6}
-                    required
-                    value={profileForm.confirmPin}
-                    onChange={(e) =>
-                      setProfileForm((prev) => ({
-                        ...prev,
-                        confirmPin: e.target.value.replace(/\D/g, ''),
-                      }))
-                    }
-                    placeholder="1234"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold tracking-widest focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                  Warna Avatar Profil
-                </label>
-                <div className="flex items-center gap-2.5">
-                  {PROFILE_AVATAR_COLORS.map((grad) => (
-                    <button
-                      key={grad}
-                      type="button"
-                      onClick={() => setProfileForm((prev) => ({ ...prev, avatarColor: grad }))}
-                      className={`w-8 h-8 rounded-full bg-gradient-to-br ${grad} transition-transform ${
-                        profileForm.avatarColor === grad
-                          ? 'ring-2 ring-offset-2 ring-slate-900 scale-110'
-                          : 'opacity-75 hover:opacity-100'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsProfileModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm"
-                >
-                  {editingProfileId ? 'Simpan Profil' : 'Buat Profil'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* MODAL TAMBAH / EDIT HUTANG & CICILAN */}
       {isDebtModalOpen && (
