@@ -194,10 +194,10 @@ const STORAGE_KEY_BALANCE_UPDATES = 'dompetku_balance_updates_v1';
 const STORAGE_KEY_DEBTS = 'dompetku_debts_v1';
 const STORAGE_KEY_EXPENSES = 'dompetku_expenses_v1';
 const DRIVE_CONFIG_KEY = 'dompet_aksara_drive_config_v1';
-const DRIVE_FOLDER_ID = '1gDNpdlFa2wa43aH_cPGp5Pc06rdhQHAW';
+const DRIVE_FOLDER_ID = '190kLRpNhR1WV9rPdTPgAsFcXQc4mV8Xn';
 const DRIVE_DB_FILENAME = 'dompet_aksara_database.json';
 const DEFAULT_DRIVE_SCRIPT_URL =
-  'https://script.google.com/macros/s/AKfycbwKxPmwegBwReJJwLHnOrXHyfd4vdbrR7TQgkxZApcgxXV7WX1qI7WjPdMzwWCaOv5b1w/exec';
+  'https://script.google.com/macros/s/AKfycbx1FBeW2ZcYJaRwTWd97GHBagGet4PSB4l4_Po4ixX4TNu6Y9yPMr_l_MQmJ3eK3VDLFw/exec';
 
 const APPS_SCRIPT_CODE = [
   "const FOLDER_ID = '" + DRIVE_FOLDER_ID + "';",
