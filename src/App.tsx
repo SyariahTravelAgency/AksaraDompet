@@ -2466,7 +2466,7 @@ export default function App() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 hidden sm:block truncate font-mono">
-                Chairuman &amp; Putri // Ledger Node
+                Chairuman's Wallet // Ledger Node
               </p>
             </div>
           </div>
